@@ -1,0 +1,33 @@
+---
+import { urlFor } from '../lib/sanity'
+
+const { node } = Astro.props
+const src = node?.asset ? urlFor(node).width(1200).format('webp').url() : null
+const dims = node?.asset?._ref?.match(/-(\d+)x(\d+)-/)
+const w = dims ? Number(dims[1]) : 1200
+const h = dims ? Number(dims[2]) : 800
+const height = Math.round((Math.min(w, 1200) / w) * h)
+---
+
+{src && (
+  <figure>
+    <img src={src} alt={node.alt || node.caption || ''} width={Math.min(w, 1200)} height={height} loading="lazy" />
+    {node.caption && <figcaption>{node.caption}</figcaption>}
+  </figure>
+)}
+
+<style>
+  figure {
+    margin: var(--s5) 0;
+  }
+  img {
+    width: 100%;
+    height: auto;
+  }
+  figcaption {
+    margin-top: var(--s1);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--umber);
+  }
+</style>

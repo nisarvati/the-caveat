@@ -1,0 +1,181 @@
+---
+const path = Astro.url.pathname
+const links = [
+  { href: '/blog', label: 'Essays', active: path.startsWith('/blog') },
+  { href: '/#topics', label: 'Topics', active: false },
+  { href: '/about', label: 'About', active: path === '/about' || path === '/about/' },
+]
+---
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a href="/" class="wordmark" aria-label="The Caveat, home">The Caveat</a>
+
+    <nav class="inline-nav" aria-label="Primary">
+      {links.map((l) => (
+        <a href={l.href} aria-current={l.active ? 'page' : undefined}>{l.label}</a>
+      ))}
+    </nav>
+
+    <div class="pills">
+      <span class="pill clock" role="timer" aria-label="Current time in New Delhi">
+        <span class="clock-city">New Delhi</span>
+        <span class="clock-time" id="clock" data-clock>--:--:--</span>
+        <span>IST</span>
+      </span>
+      <button class="pill menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel" id="menu-btn">
+        Menu
+      </button>
+    </div>
+  </div>
+
+  <nav class="menu-panel" id="menu-panel" aria-label="Menu" hidden>
+    <div class="wrap">
+      {links.map((l) => (
+        <a href={l.href} aria-current={l.active ? 'page' : undefined}>{l.label}</a>
+      ))}
+    </div>
+  </nav>
+</header>
+
+<style>
+  .site-header {
+    position: relative;
+    z-index: 50;
+    padding-block: var(--s3);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+  }
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.125rem;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+  .inline-nav {
+    display: none;
+    gap: var(--s4);
+    margin-inline: auto var(--s4);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+  .inline-nav a {
+    text-decoration: none;
+    padding-block: 4px;
+    border-bottom: 2px solid transparent;
+  }
+  .inline-nav a:hover,
+  .inline-nav a[aria-current='page'] {
+    border-bottom-color: var(--ink);
+  }
+  .pills {
+    display: flex;
+    gap: var(--s1);
+    align-items: center;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1px solid var(--mist);
+    border-radius: 999px;
+    background: var(--stone);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .clock-time {
+    font-variant-numeric: tabular-nums;
+    min-width: 8ch;
+  }
+  .menu-btn {
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.8125rem;
+  }
+  .menu-btn:hover,
+  .menu-btn[aria-expanded='true'] {
+    background: var(--ink);
+    color: var(--stone);
+    border-color: var(--ink);
+  }
+  .menu-panel {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    background: var(--stone);
+    border-block: 1px solid var(--mist);
+  }
+  .menu-panel[hidden] {
+    display: none;
+  }
+  .menu-panel .wrap {
+    display: grid;
+    padding-block: var(--s2);
+  }
+  .menu-panel a {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.5rem;
+    text-decoration: none;
+    padding-block: var(--s1);
+    border-bottom: 1px dashed var(--umber);
+  }
+  .menu-panel a:last-child {
+    border-bottom: 0;
+  }
+  @media (min-width: 761px) {
+    .inline-nav {
+      display: flex;
+    }
+  }
+  @media (max-width: 480px) {
+    .clock-city {
+      display: none;
+    }
+    .pill {
+      padding: 8px 12px;
+    }
+  }
+</style>
+
+<script>
+  const clock = document.querySelector<HTMLElement>('[data-clock]')
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  })
+  const tick = () => {
+    if (clock) clock.textContent = fmt.format(new Date())
+  }
+  tick()
+  setInterval(tick, 1000)
+
+  const btn = document.getElementById('menu-btn')
+  const panel = document.getElementById('menu-panel')
+  btn?.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') === 'true'
+    btn.setAttribute('aria-expanded', String(!open))
+    if (panel) panel.hidden = open
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && btn?.getAttribute('aria-expanded') === 'true') {
+      btn.setAttribute('aria-expanded', 'false')
+      if (panel) panel.hidden = true
+      btn.focus()
+    }
+  })
+</script>

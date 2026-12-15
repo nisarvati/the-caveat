@@ -1,0 +1,60 @@
+---
+import '../styles/global.css'
+import Header from '../components/Header.astro'
+import Footer from '../components/Footer.astro'
+import { SITE_NAME, DEFAULT_DESCRIPTION } from '../lib/defaults'
+import { getSiteData } from '../lib/site'
+
+interface Props {
+  title?: string
+  description?: string
+  ogImage?: string
+  ogType?: 'website' | 'article'
+}
+
+const { title, description = DEFAULT_DESCRIPTION, ogImage, ogType = 'website' } = Astro.props
+const fullTitle = title ? `${title} — ${SITE_NAME}` : `${SITE_NAME} — Indian law and policy in plain language`
+const canonical = new URL(Astro.url.pathname, Astro.site).href
+const image = ogImage ?? new URL('/og-default.png', Astro.site).href
+const { settings, categories } = await getSiteData()
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+
+    <link rel="alternate" type="application/rss+xml" title={SITE_NAME} href="/rss.xml" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer settings={settings} categories={categories} />
+  </body>
+</html>

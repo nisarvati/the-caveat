@@ -1,0 +1,102 @@
+---
+interface Props {
+  lines: string[]
+  highlight?: string
+  intro: string
+}
+const { lines, highlight, intro } = Astro.props
+const norm = (s: string) => s.trim().toLowerCase()
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <h1 id="hero-title">
+      {lines.map((line) => (
+        <span class="line">
+          {highlight && norm(line) === norm(highlight) ? (
+            <span class="hl"><span class="hl-text">{line}</span></span>
+          ) : (
+            line
+          )}
+        </span>
+      ))}
+    </h1>
+    <p class="intro">{intro}</p>
+    <div class="cta">
+      <a class="btn" href="/blog">Read the essays <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+  <div class="dots" aria-hidden="true"></div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    padding-block: var(--s6) var(--s12);
+    text-align: center;
+  }
+  h1 {
+    font-size: clamp(2rem, 6.1vw, 4.75rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+    display: grid;
+    justify-items: center;
+    gap: 0.06em;
+  }
+  .line {
+    text-wrap: balance;
+    display: block;
+  }
+  .hl {
+    position: relative;
+    display: inline-block;
+    padding: 0.04em 0.22em 0.02em;
+    isolation: isolate;
+  }
+  .hl::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--gold);
+    transform-origin: left center;
+    animation: wipe 600ms cubic-bezier(0.65, 0, 0.35, 1) 200ms both;
+  }
+  @keyframes wipe {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  .intro {
+    max-width: 52ch;
+    margin: var(--s5) auto 0;
+    font-size: 1.1875rem;
+    color: var(--umber);
+  }
+  .cta {
+    margin-top: var(--s4);
+  }
+  .dots {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 56px;
+    background-image: radial-gradient(circle, var(--umber) 1px, transparent 1.4px);
+    background-size: 10px 10px;
+    opacity: 0.55;
+    -webkit-mask-image: linear-gradient(to top, #000, transparent);
+    mask-image: linear-gradient(to top, #000, transparent);
+  }
+  @media (max-width: 760px) {
+    .hero {
+      padding-block: var(--s4) var(--s8);
+    }
+    h1 {
+      font-size: clamp(1.75rem, 8.4vw, 3rem);
+    }
+  }
+</style>

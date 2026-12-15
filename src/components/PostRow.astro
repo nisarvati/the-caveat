@@ -1,0 +1,76 @@
+---
+import { formatDate, cleanTitle } from '../lib/utils'
+interface Props {
+  post: any
+}
+const { post } = Astro.props
+---
+
+<li class="row">
+  <a href={`/blog/${post.slug.current}`} class="link">
+    <span class="top">
+      {post.category && <span class="tag">{post.category.title}</span>}
+    </span>
+    <span class="body">
+      <span class="title">{cleanTitle(post.title)}</span>
+      {post.excerpt && <span class="excerpt">{post.excerpt}</span>}
+    </span>
+    <span class="mono by">
+      {post.author?.name}
+      <br />
+      <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+    </span>
+  </a>
+</li>
+
+<style>
+  .row {
+    border-top: 1px solid var(--mist);
+  }
+  .row:last-child {
+    border-bottom: 1px solid var(--mist);
+  }
+  .link {
+    display: grid;
+    gap: var(--s1) var(--s4);
+    padding-block: var(--s3);
+    text-decoration: none;
+    grid-template-columns: 1fr;
+  }
+  .body {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.125rem, 2.2vw, 1.5rem);
+    line-height: 1.2;
+  }
+  .link:hover .title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .excerpt {
+    color: var(--umber);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+  }
+  .by {
+    line-height: 1.5;
+  }
+  @media (min-width: 761px) {
+    .link {
+      grid-template-columns: 160px 1fr 180px;
+      align-items: baseline;
+    }
+    .by {
+      text-align: right;
+    }
+  }
+</style>

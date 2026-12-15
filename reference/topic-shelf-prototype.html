@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Caveat — topic shelf prototype</title>
+<meta name="claude:search" content="An interactive 3D bookshelf where each book is a blog topic. Moving across the shelf makes nearby books lift and tilt out; clicking one pulls it off the shelf and opens a frosted-glass panel with the topic's description and latest essays. Stone background, navy, gold and umber book spines, wide grotesque type. A prototype for a legal policy blog's topic section.">
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #090D15; --gold: #EACC85; --stone: #E4DFD4; --mist: #D6D3CE; --apricot: #EAC088; --umber: #564839;
+    --display: 'Archivo', system-ui, sans-serif; --serif: 'Newsreader', Georgia, serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --depth: 150px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--stone); color: var(--ink); }
+  body { font: 17px/1.6 var(--serif); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+  body::before { /* film grain */
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+  .proto { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 20px 32px 0; display: flex; justify-content: space-between; align-items: center; font: 12px var(--mono); color: var(--umber); gap: 16px; flex-wrap: wrap; }
+  .proto .seg { display: inline-flex; gap: 6px; }
+  .proto button { font: inherit; border: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--ink); color: var(--stone); }
+
+  section.topics { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 72px 32px 96px; }
+  .head { display: flex; justify-content: space-between; align-items: end; gap: 32px; border-bottom: 1px solid var(--ink); padding-bottom: 20px; }
+  .head h2 { font: 800 clamp(40px, 5vw, 64px)/1 var(--display); font-stretch: 112%; letter-spacing: -0.03em; }
+  .head p { max-width: 30ch; text-align: right; color: var(--umber); font-size: 16px; }
+
+  /* ---------- the shelf ---------- */
+  .stage { position: relative; margin-top: 24px; perspective: 1400px; perspective-origin: 50% 0%; }
+  .rail { overflow-x: auto; overflow-y: visible; scrollbar-width: none; padding: 56px 0 0; }
+  .rail::-webkit-scrollbar { display: none; }
+  .row { list-style: none; display: flex; align-items: flex-end; justify-content: center; gap: 6px; min-width: max-content; margin: 0 auto; padding: 0 48px; height: 380px; transform-style: preserve-3d; }
+  .bookend { width: 18px; height: 150px; background: var(--ink); align-self: flex-end; position: relative; flex: none; }
+  .bookend::after { content: ""; position: absolute; bottom: 0; width: 56px; height: 6px; background: var(--ink); }
+  .bookend.l::after { left: 0; } .bookend.r::after { right: 0; }
+  .bookend.l { margin-right: 10px; } .bookend.r { margin-left: 10px; }
+
+  .slot { flex: none; position: relative; transform-style: preserve-3d; }
+  .slot.is-hot { z-index: 5; }
+  .book {
+    --lift: 0px; --turn: 0deg; --lean: 0deg; --nudge: 0px; --z: 0px; --tilt: 0deg;
+    display: block; position: relative; width: var(--w); height: var(--h); border: 0; padding: 0; cursor: pointer; background: none; color: inherit;
+    transform-style: preserve-3d; transform-origin: 50% 100%;
+    transform: translateX(var(--nudge)) translateY(calc(-1 * var(--lift))) translateZ(var(--z)) rotateX(var(--tilt)) rotateZ(var(--lean)) rotateY(var(--turn));
+    transition: transform .5s cubic-bezier(.2, .9, .25, 1);
+  }
+  .face { position: absolute; backface-visibility: hidden; }
+  .spine {
+    inset: 0; background: var(--c); color: var(--t);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 0 16px;
+    box-shadow: inset 2px 0 0 rgba(255,255,255,.14), inset -3px 0 0 rgba(0,0,0,.14);
+  }
+  .spine::before, .spine::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: currentColor; opacity: .5; }
+  .spine::before { top: 10px; box-shadow: 0 4px 0 currentColor; }
+  .spine::after { bottom: 46px; }
+  .spine .title { writing-mode: vertical-rl; font: 700 21px/1 var(--display); font-stretch: 112%; letter-spacing: -0.01em; margin-top: 14px; white-space: nowrap; }
+  .spine .count { font: 500 12px var(--mono); }
+  .cover { /* right side of the book = its front cover, seen when the book turns */
+    left: 100%; top: 0; width: var(--depth); height: 100%; transform-origin: 0 50%; transform: rotateY(90deg);
+    background: var(--c); color: var(--t); padding: 22px 18px; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: inset 6px 0 10px rgba(0,0,0,.18);
+  }
+  .cover .ct { font: 800 20px/1.02 var(--display); font-stretch: 112%; letter-spacing: -0.02em; }
+  .cover .cm { font: 11px var(--mono); opacity: .8; }
+  .top { left: 0; top: 0; width: 100%; height: var(--depth); transform-origin: 50% 0; transform: rotateX(-90deg); background: color-mix(in srgb, var(--c) 80%, white); }
+  .pages { /* page block seen from above */
+    left: 3px; right: 3px; top: 0; height: var(--depth); transform-origin: 50% 0; transform: rotateX(-90deg) translateZ(1px);
+    background: repeating-linear-gradient(90deg, #f3efe6 0 2px, #e2dccf 2px 3px); opacity: .0;
+  }
+  .shadow { position: absolute; left: 50%; bottom: -8px; width: calc(var(--w) * 1.25); height: 14px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(9,13,21,.35), transparent); transition: opacity .4s, transform .4s; pointer-events: none; }
+  .book.is-hot + .shadow { opacity: .45; transform: translateX(-50%) scaleX(.8); }
+
+  .plank { position: relative; height: 18px; margin: 0 12px; background: linear-gradient(#d9d3c6, #cfc8ba); box-shadow: 0 1px 0 var(--ink) inset, 0 24px 32px -18px rgba(9,13,21,.45); }
+  .plank::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 6px; background: #bdb5a5; }
+  .hint { margin-top: 28px; display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--umber); }
+
+  /* ---------- pulled-out book ---------- */
+  .veil { position: fixed; inset: 0; z-index: 40; background: rgba(228,223,212,.55); backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1); opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .veil.on { opacity: 1; pointer-events: auto; }
+  .open { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none; padding: 24px; }
+  .open[hidden] { display: none; }
+  .spread { display: flex; align-items: center; gap: 40px; perspective: 1600px; pointer-events: auto; max-width: 920px; width: 100%; justify-content: center; }
+  .big { flex: none; width: 270px; height: 380px; background: var(--c); color: var(--t); padding: 28px 24px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: -10px 0 0 -4px color-mix(in srgb, var(--c) 70%, black), 0 40px 60px -30px rgba(9,13,21,.6); transform-origin: 0 50%; }
+  .big .ct { font: 800 34px/1 var(--display); font-stretch: 112%; letter-spacing: -0.03em; }
+  .big .rule { height: 1px; background: currentColor; opacity: .5; margin: 18px 0 10px; }
+  .big .cm { font: 12px var(--mono); }
+  .glass {
+    flex: 1; max-width: 460px; padding: 28px; border-radius: 18px;
+    background: rgba(246, 243, 236, .55); border: 1px solid rgba(255,255,255,.7);
+    box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 30px 60px -30px rgba(9,13,21,.35);
+    backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  }
+  .glass .k { font: 12px var(--mono); color: var(--umber); }
+  .glass h3 { font: 800 30px/1.05 var(--display); font-stretch: 112%; letter-spacing: -0.02em; margin: 6px 0 10px; }
+  .glass p.d { color: #2b2a28; }
+  .glass ul { list-style: none; margin: 18px 0 22px; border-top: 1px solid var(--mist); }
+  .glass li { border-bottom: 1px solid var(--mist); padding: 10px 0; }
+  .glass li a { font: 700 16px/1.3 var(--display); text-decoration: none; display: block; }
+  .glass li a:hover { text-decoration: underline; }
+  .glass li span { font: 11px var(--mono); color: var(--umber); }
+  .glass .empty { color: var(--umber); font-style: italic; margin: 16px 0 20px; }
+  .actions { display: flex; gap: 10px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--ink); color: var(--stone); font: 600 14px var(--display); padding: 11px 18px; border-radius: 999px; text-decoration: none; border: 0; cursor: pointer; }
+  .btn:hover { background: var(--gold); color: var(--ink); }
+  .ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .ghost:hover { background: rgba(9,13,21,.06); color: var(--ink); }
+
+  @media (max-width: 760px) {
+    section.topics { padding: 48px 20px 72px; }
+    .head { flex-direction: column; align-items: start; } .head p { text-align: left; }
+    .row { justify-content: flex-start; height: 380px; padding: 0 24px; }
+    .rail { scroll-snap-type: x mandatory; } .slot { scroll-snap-align: center; }
+    .spread { flex-direction: column; gap: 18px; }
+    .big { width: 180px; height: 240px; padding: 18px; } .big .ct { font-size: 24px; }
+    .glass { padding: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .book, .shadow, .veil { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="proto" aria-label="Prototype controls">
+    <span>Prototype · topic shelf for The Caveat</span>
+    <span class="seg">Preview with
+      <button type="button" data-n="3" aria-pressed="true">3 topics (today)</button>
+      <button type="button" data-n="8" aria-pressed="false">8 topics (later)</button>
+    </span>
+  </div>
+
+  <section class="topics" id="topics" aria-labelledby="topics-h">
+    <div class="head">
+      <h2 id="topics-h">Browse by topic</h2>
+      <p>Each book is a topic. Pull one off the shelf to see what's inside.</p>
+    </div>
+    <div class="stage">
+      <div class="rail">
+        <ul class="row" id="row"></ul>
+      </div>
+      <div class="plank" aria-hidden="true"></div>
+      <div class="hint"><span id="hint-l">Move across the shelf · click a book to open it</span><span id="hint-r"></span></div>
+    </div>
+  </section>
+
+  <div class="veil" id="veil"></div>
+  <div class="open" id="open" hidden role="dialog" aria-modal="true" aria-labelledby="o-title">
+    <div class="spread">
+      <div class="big" id="o-book"><div class="ct" id="o-ct"></div><div><div class="cm">The Caveat</div><div class="rule"></div><div class="cm" id="o-cm"></div></div></div>
+      <div class="glass" id="o-glass">
+        <div class="k" id="o-k"></div>
+        <h3 id="o-title"></h3>
+        <p class="d" id="o-desc"></p>
+        <div id="o-list"></div>
+        <div class="actions"><a class="btn" id="o-link" href="#">Open topic</a><button class="btn ghost" id="o-close" type="button">Back to shelf</button></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // In the site these come from Sanity: allCategoriesQuery + latest 2 posts per category.
+  const TODAY = [
+    { title: 'Constitutional Law', slug: 'constitutional-law', description: 'Fundamental rights, federalism, separation of powers', posts: [] },
+    { title: 'Current Affairs', slug: 'current-affairs', description: 'Breaking developments in politics, policy, and public life', posts: [] },
+    { title: 'Finance', slug: 'finance', description: 'Markets, budgets, economic policy, and financial regulation',
+      posts: [{ title: "Why RBI's Latest Rate Cut Matters More Than You Think", slug: 'why-rbi-s-latest-rate-cut-matters-more-than-you-think', date: '15 Jul 2026' }] },
+  ];
+  const LATER = [...TODAY,
+    { title: 'Criminal Justice', slug: 'criminal-justice', description: 'Policing, bail, trials and prisons', posts: [] },
+    { title: 'Environment', slug: 'environment', description: 'Climate, forests, pollution and the courts', posts: [] },
+    { title: 'Tech & Privacy', slug: 'tech-privacy', description: 'Data protection, platforms and surveillance', posts: [] },
+    { title: 'Human Rights', slug: 'human-rights', description: 'Equality, dignity and the state', posts: [] },
+    { title: 'Labour', slug: 'labour', description: 'Work, wages and the new labour codes', posts: [] },
+  ];
+  // spine colour / text colour pairs, cycled
+  const PALETTE = [
+    ['#090D15', '#EACC85'], ['#EACC85', '#090D15'], ['#564839', '#E4DFD4'],
+    ['#EAC088', '#090D15'], ['#D6D3CE', '#090D15'], ['#090D15', '#E4DFD4'],
+  ];
+  const HEIGHTS = [340, 312, 356, 326, 300, 348, 318, 334];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pad = n => String(n).padStart(2, '0');
+  const countLabel = n => n === 0 ? 'No essays yet' : n === 1 ? '1 essay' : `${n} essays`;
+
+  const row = document.getElementById('row');
+  let books = [];
+
+  function render(topics) {
+    row.innerHTML = '<li class="bookend l" aria-hidden="true"></li>';
+    topics.forEach((t, i) => {
+      const [c, tc] = PALETTE[i % PALETTE.length];
+      const n = t.posts.length;
+      const w = 62 + Math.min(n, 10) * 6;               // more essays = thicker book
+      const h = Math.max(HEIGHTS[i % HEIGHTS.length], t.title.length * 15 + 110);
+      const li = document.createElement('li');
+      li.className = 'slot';
+      li.innerHTML = `
+        <button class="book" type="button" style="--w:${w}px;--h:${h}px;--c:${c};--t:${tc}"
+          aria-label="${t.title}, ${countLabel(n)}. Open topic">
+          <span class="face top" aria-hidden="true"></span>
+          <span class="face spine" aria-hidden="true"><span class="title">${t.title}</span><span class="count">${pad(n)}</span></span>
+          <span class="face cover" aria-hidden="true"><span class="ct">${t.title}</span><span class="cm">${countLabel(n)}</span></span>
+        </button>
+        <span class="shadow" aria-hidden="true"></span>`;
+      li.querySelector('.book').addEventListener('click', e => openBook(t, e.currentTarget, c, tc));
+      row.appendChild(li);
+    });
+    row.insertAdjacentHTML('beforeend', '<li class="bookend r" aria-hidden="true"></li>');
+    books = [...row.querySelectorAll('.book')];
+    document.getElementById('hint-r').textContent = `${topics.length} topics on the shelf`;
+  }
+
+  // --- proximity "pop": books near the pointer lift and turn to show their cover; neighbours lean away
+  let raf = 0, px = null;
+  function apply() {
+    raf = 0;
+    if (reduce) return;
+    books.forEach(b => {
+      if (b.dataset.open) return;
+      if (px === null) { b.style.setProperty('--lift', '0px'); b.style.setProperty('--turn', '0deg'); b.style.setProperty('--lean', '0deg'); b.style.setProperty('--nudge', '0px'); b.style.setProperty('--z', '0px'); b.style.setProperty('--tilt', '0deg'); b.classList.remove('is-hot'); b.parentElement.classList.remove('is-hot'); return; }
+      const r = b.getBoundingClientRect();
+      const d = px - (r.left + r.width / 2);
+      const near = Math.max(0, 1 - Math.abs(d) / 170);    // 0..1
+      const hot = Math.abs(d) < r.width / 2 + 3;
+      b.classList.toggle('is-hot', hot); b.parentElement.classList.toggle('is-hot', hot);
+      b.style.setProperty('--lift', `${(hot ? 30 : near * 12).toFixed(1)}px`);
+      b.style.setProperty('--turn', `${hot ? -10 : 0}deg`); b.style.setProperty('--z', `${hot ? 50 : 0}px`); b.style.setProperty('--tilt', `${hot ? -9 : 0}deg`);
+      b.style.setProperty('--lean', `${hot ? 0 : (-Math.sign(d) * near * 2.4).toFixed(2)}deg`);
+      b.style.setProperty('--nudge', `${hot ? 0 : (-Math.sign(d) * near * 16).toFixed(1)}px`);
+    });
+  }
+  const stage = document.querySelector('.stage');
+  stage.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; px = e.clientX; raf ||= requestAnimationFrame(apply); });
+  stage.addEventListener('pointerleave', () => { px = null; raf ||= requestAnimationFrame(apply); });
+  // keyboard: arrows move along the shelf, focus pops the book
+  row.addEventListener('focusin', e => { if (e.target.classList.contains('book')) { const r = e.target.getBoundingClientRect(); px = r.left + r.width / 2; apply(); } });
+  row.addEventListener('focusout', () => { px = null; apply(); });
+  row.addEventListener('keydown', e => {
+    const i = books.indexOf(document.activeElement); if (i < 0) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + books.length) % books.length;
+      books[j].focus(); books[j].scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    }
+  });
+
+  // --- pull the book out: it flies from its spot on the shelf, turns to face you, glass panel slides in
+  const veil = document.getElementById('veil'), open = document.getElementById('open');
+  const big = document.getElementById('o-book'), glass = document.getElementById('o-glass');
+  let lastBook = null;
+  function openBook(t, el, c, tc) {
+    lastBook = el;
+    const n = t.posts.length;
+    big.style.setProperty('--c', c); big.style.setProperty('--t', tc);
+    document.getElementById('o-ct').textContent = t.title;
+    document.getElementById('o-cm').textContent = countLabel(n);
+    document.getElementById('o-k').textContent = `Topic · ${countLabel(n)}`;
+    document.getElementById('o-title').textContent = t.title;
+    document.getElementById('o-desc').textContent = t.description;
+    document.getElementById('o-link').href = `/blog/category/${t.slug}`;
+    document.getElementById('o-list').innerHTML = n
+      ? `<ul>${t.posts.slice(0, 2).map(p => `<li><a href="/blog/${p.slug}">${p.title}</a><span>${p.date}</span></li>`).join('')}</ul>`
+      : `<p class="empty">No essays in ${t.title} yet. This shelf space is waiting for one.</p>`;
+    open.hidden = false; veil.classList.add('on'); el.dataset.open = '1';
+    if (!reduce) {
+      const from = el.getBoundingClientRect(), to = big.getBoundingClientRect();
+      const dx = from.left - to.left, dy = from.top - to.top;
+      big.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height}) rotateY(-88deg)`, opacity: .9 },
+        { transform: `translate(${dx * .4}px, ${dy * .5 - 60}px) scale(.8) rotateY(-50deg)`, opacity: 1, offset: .45 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 720, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      glass.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 300, easing: 'ease-out', fill: 'backwards' });
+    }
+    el.style.visibility = 'hidden';
+    document.getElementById('o-link').focus({ preventScroll: true });
+  }
+  function closeBook() {
+    if (open.hidden) return;
+    const done = () => { open.hidden = true; if (lastBook) { lastBook.style.visibility = ''; delete lastBook.dataset.open; lastBook.focus({ preventScroll: true }); } };
+    veil.classList.remove('on');
+    if (reduce || !lastBook) return done();
+    lastBook.style.visibility = '';
+    const from = lastBook.getBoundingClientRect(), to = big.getBoundingClientRect();
+    lastBook.style.visibility = 'hidden';
+    glass.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
+    big.animate([{ transform: 'none' }, { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height}) rotateY(-88deg)` }],
+      { duration: 480, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }).onfinish = () => { big.getAnimations().forEach(a => a.cancel()); glass.getAnimations().forEach(a => a.cancel()); done(); };
+  }
+  document.getElementById('o-close').addEventListener('click', closeBook);
+  veil.addEventListener('click', closeBook);
+  open.addEventListener('click', e => { if (e.target === open) closeBook(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeBook(); });
+
+  // prototype switch
+  document.querySelectorAll('.proto button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.proto button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render(b.dataset.n === '3' ? TODAY : LATER);
+  }));
+  if (matchMedia('(hover: none)').matches) document.getElementById('hint-l').textContent = 'Swipe along the shelf · tap a book to open it';
+  render(TODAY);
+</script>
+</body>
+</html>

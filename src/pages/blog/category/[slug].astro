@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro'
+import EditorialGrid from '../../../components/EditorialGrid.astro'
+import { client } from '../../../lib/sanity'
+import { allCategoriesQuery, postsByCategoryQuery, latestPostsQuery } from '../../../lib/queries'
+import { getSiteData } from '../../../lib/site'
+
+export async function getStaticPaths() {
+  const categories = await client.fetch(allCategoriesQuery)
+  return categories.map((category: any) => ({
+    params: { slug: category.slug.current },
+    props: { category },
+  }))
+}
+
+const { category } = Astro.props
+const { slug } = Astro.params
+const posts = await client.fetch(postsByCategoryQuery, { slug })
+const { categories } = await getSiteData()
+const latest = posts.length === 0 ? (await client.fetch(latestPostsQuery, { limit: 1 }))[0] : null
+const n = posts.length
+---
+
+<BaseLayout
+  title={category.title}
+  description={category.description || `Essays on ${category.title} from The Caveat.`}
+>
+  <div class="wrap page">
+    <EditorialGrid
+      posts={posts}
+      categories={categories}
+      heading={category.title}
+      kicker={`Topic · ${n} ${n === 1 ? 'essay' : 'essays'}`}
+      intro={category.description}
+      current={slug}
+    >
+      <p class="empty" slot="empty">
+        No essays in {category.title} yet.
+        {latest
+          ? <> <a href={`/blog/${latest.slug.current}`}>Read the latest essay instead.</a></>
+          : <> <a href="/blog">Browse all essays.</a></>}
+      </p>
+    </EditorialGrid>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    padding-top: var(--s6);
+  }
+</style>

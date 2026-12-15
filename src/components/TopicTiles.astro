@@ -1,0 +1,63 @@
+---
+import { pad } from '../lib/utils'
+interface Props {
+  categories: any[]
+}
+const { categories } = Astro.props
+---
+
+{categories.length === 0 ? (
+  <p class="empty">Topics will appear here once the first essay is filed.</p>
+) : (
+  <ul class="tiles">
+    {categories.map((c) => (
+      <li>
+        <a href={`/blog/category/${c.slug.current}`}>
+          <span class="name">{c.title}</span>
+          {c.description && <span class="desc">{c.description}</span>}
+          <span class="mono count">{`${pad(c.postCount ?? 0)} ${c.postCount === 1 ? 'essay' : 'essays'}`}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    border-top: 1px solid var(--mist);
+    border-left: 1px solid var(--mist);
+  }
+  li {
+    border-right: 1px solid var(--mist);
+    border-bottom: 1px solid var(--mist);
+  }
+  a {
+    display: grid;
+    align-content: space-between;
+    gap: var(--s2);
+    min-height: 200px;
+    height: 100%;
+    padding: var(--s4) var(--s3);
+    text-decoration: none;
+    transition: background-color 0.2s;
+  }
+  a:hover {
+    background: var(--apricot);
+  }
+  a:hover .mono,
+  a:hover .desc {
+    color: var(--ink);
+  }
+  .name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.5rem;
+    line-height: 1.05;
+  }
+  .desc {
+    color: var(--umber);
+    font-size: 1rem;
+  }
+</style>

@@ -1,0 +1,59 @@
+---
+interface Props {
+  url: string
+  title: string
+}
+const { url, title } = Astro.props
+const u = encodeURIComponent(url)
+const t = encodeURIComponent(title)
+---
+
+<div class="share">
+  <span class="mono">Share</span>
+  <a href={`https://wa.me/?text=${t}%20${u}`} rel="noopener" target="_blank">WhatsApp</a>
+  <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${u}`} rel="noopener" target="_blank">LinkedIn</a>
+  <a href={`https://twitter.com/intent/tweet?text=${t}&url=${u}`} rel="noopener" target="_blank">X</a>
+  <button type="button" data-copy={url}>Copy link</button>
+  <span class="mono status" role="status" aria-live="polite"></span>
+</div>
+
+<style>
+  .share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s2);
+  }
+  a,
+  button {
+    padding: 6px 14px;
+    border: 1px solid var(--mist);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-decoration: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  a:hover,
+  button:hover {
+    background: var(--ink);
+    color: var(--stone);
+    border-color: var(--ink);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const status = btn.parentElement?.querySelector('.status')
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy ?? location.href)
+        if (status) status.textContent = 'Link copied'
+      } catch {
+        if (status) status.textContent = 'Copy failed'
+      }
+      setTimeout(() => status && (status.textContent = ''), 2500)
+    })
+  })
+</script>

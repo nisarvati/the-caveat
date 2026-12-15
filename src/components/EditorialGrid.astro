@@ -1,0 +1,198 @@
+---
+// Editorial grid: header row, topic links on an ink rule, then 3:4 cards.
+// Uses stone, ink, mist and umber only.
+import EditorialCard from './EditorialCard.astro'
+import PostIndex from './PostIndex.astro'
+import TopicFilter from './TopicFilter.astro'
+
+interface Props {
+  posts: any[]
+  categories: any[]
+  heading?: string // omit to skip the header row
+  headingTag?: 'h1' | 'h2'
+  headingId?: string
+  kicker?: string
+  intro?: string
+  current?: string
+  showAll?: boolean
+  moreLink?: boolean
+  switchable?: boolean // Grid / Index buttons
+}
+const {
+  posts,
+  categories,
+  heading,
+  headingTag: Heading = 'h1',
+  headingId,
+  kicker,
+  intro,
+  current,
+  showAll,
+  moreLink,
+  switchable = false,
+} = Astro.props
+const cardTag = Heading === 'h2' ? 'h3' : 'h2'
+// Two-word headings ("Latest essays") break onto two lines
+const stacked = heading?.trim().split(/\s+/).length === 2
+const canSwitch = switchable && posts.length > 0
+---
+
+{heading && (
+  <header class="head">
+    <div>
+      {kicker && <p class="mono kicker">{kicker}</p>}
+      <Heading id={headingId} class:list={['heading', { stacked }]}>{heading}</Heading>
+    </div>
+    {intro && <p class="intro">{intro}</p>}
+  </header>
+)}
+
+<div class="rail">
+  {canSwitch && (
+    <div class="switch" role="group" aria-label="View" data-switch hidden>
+      <button type="button" data-view="grid" aria-pressed="true">Grid</button>
+      <button type="button" data-view="index" aria-pressed="false">Index</button>
+    </div>
+  )}
+  <TopicFilter categories={categories} current={current} showAll={showAll} moreLink={moreLink} />
+</div>
+
+{posts.length === 0 ? (
+  <slot name="empty" />
+) : (
+  <ul class="grid" data-panel="grid">
+    {posts.map((p, i) => (
+      <li><EditorialCard post={p} titleTag={cardTag} eager={Heading === 'h1' && i < 4} /></li>
+    ))}
+  </ul>
+)}
+
+{canSwitch && (
+  <>
+    <div data-panel="index" hidden>
+      <PostIndex posts={posts} />
+    </div>
+    {/* Inline so a saved choice applies before first paint */}
+    <script is:inline>
+      ;(() => {
+        const KEY = 'caveat:essays-view'
+        const group = document.querySelector('[data-switch]')
+        const buttons = group.querySelectorAll('button')
+        const show = (view) => {
+          buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)))
+          document.querySelectorAll('[data-panel]').forEach((el) => (el.hidden = el.dataset.panel !== view))
+        }
+        let saved
+        try {
+          saved = localStorage.getItem(KEY)
+        } catch {}
+        show(saved === 'index' ? 'index' : 'grid')
+        buttons.forEach((b) =>
+          b.addEventListener('click', () => {
+            show(b.dataset.view)
+            try {
+              localStorage.setItem(KEY, b.dataset.view)
+            } catch {}
+          })
+        )
+        group.hidden = false
+      })()
+    </script>
+  </>
+)}
+
+<style>
+  .head {
+    display: grid;
+    gap: var(--s3);
+    margin-bottom: var(--s6);
+  }
+  .kicker {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: var(--s2);
+  }
+  .heading {
+    max-width: 12ch;
+    font-size: clamp(2.125rem, 9vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .heading.stacked {
+    width: min-content;
+    max-width: 100%;
+  }
+  .intro {
+    max-width: 26rem;
+    color: var(--umber);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  .rail {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s2) var(--s4);
+    border-bottom: 1px solid var(--ink);
+    margin-bottom: var(--s6);
+  }
+  .switch {
+    display: flex;
+    gap: var(--s1);
+    padding-bottom: var(--s1);
+  }
+  .switch[hidden] {
+    display: none;
+  }
+  button {
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    background: transparent;
+    padding: 4px 16px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--stone);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 56px 24px;
+  }
+  .grid[hidden] {
+    display: none;
+  }
+  @media (min-width: 761px) {
+    .head {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+      align-items: last baseline;
+    }
+    .intro {
+      justify-self: end;
+      text-align: right;
+    }
+  }
+  @media (max-width: 1023.98px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 599.98px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .rail {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

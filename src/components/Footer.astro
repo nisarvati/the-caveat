@@ -1,0 +1,128 @@
+---
+import { TAGLINE } from '../lib/defaults'
+
+interface Props {
+  settings?: any
+  categories?: any[]
+}
+const { settings = {}, categories = [] } = Astro.props
+const socials = Object.entries({
+  LinkedIn: settings.socials?.linkedin,
+  X: settings.socials?.x,
+  Instagram: settings.socials?.instagram,
+}).filter(([, url]) => url)
+const year = new Date().getFullYear()
+---
+
+<footer class="site-footer on-ink">
+  <div class="wrap grid">
+    <div class="brand">
+      <a href="/" class="wordmark">The Caveat</a>
+      <p>{TAGLINE}</p>
+    </div>
+
+    <nav aria-label="Topics">
+      <h2 class="label">Topics</h2>
+      {categories.length > 0 ? (
+        <ul>
+          {categories.map((c) => (
+            <li><a href={`/blog/category/${c.slug.current}`}>{c.title}</a></li>
+          ))}
+        </ul>
+      ) : (
+        <p class="quiet">Topics will appear here.</p>
+      )}
+    </nav>
+
+    <nav aria-label="Site">
+      <h2 class="label">The site</h2>
+      <ul>
+        <li><a href="/blog">All essays</a></li>
+        <li><a href="/about">About</a></li>
+        <li><a href="/rss.xml">RSS</a></li>
+      </ul>
+    </nav>
+
+    <div>
+      <h2 class="label">Elsewhere</h2>
+      <ul>
+        {socials.map(([name, url]) => (
+          <li><a href={url} rel="noopener" target="_blank">{name}</a></li>
+        ))}
+        {settings.contactEmail && (
+          <li><a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a></li>
+        )}
+        {socials.length === 0 && !settings.contactEmail && <li class="quiet">Contact details coming soon.</li>}
+      </ul>
+    </div>
+  </div>
+
+  <!-- NEWSLETTER: reserved spot. Add a signup form here when a mailing provider is chosen. -->
+
+  <div class="wrap legal">
+    <span class="mono">© {year} The Caveat. Free to read, no sponsors.</span>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--ink);
+    color: var(--stone);
+    margin-top: var(--s12);
+    padding-block: var(--s8) var(--s4);
+  }
+  .grid {
+    display: grid;
+    gap: var(--s5);
+    grid-template-columns: 1fr;
+  }
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.25rem;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .brand p {
+    margin-top: var(--s2);
+    max-width: 28ch;
+    color: var(--mist);
+  }
+  .label {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mist);
+    margin-bottom: var(--s2);
+  }
+  ul {
+    display: grid;
+    gap: var(--s1);
+  }
+  li a {
+    text-decoration: none;
+  }
+  li a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--gold);
+    text-underline-offset: 4px;
+  }
+  .quiet {
+    color: var(--mist);
+  }
+  .legal {
+    margin-top: var(--s8);
+    padding-top: var(--s3);
+    border-top: 1px dashed var(--umber);
+  }
+  .legal .mono {
+    color: var(--mist);
+  }
+  @media (min-width: 761px) {
+    .grid {
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    }
+  }
+</style>

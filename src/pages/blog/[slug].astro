@@ -1,0 +1,245 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import PostList from '../../components/PostList.astro'
+import PortableImage from '../../components/PortableImage.astro'
+import ShareLinks from '../../components/ShareLinks.astro'
+import { PortableText } from 'astro-portabletext'
+import { client } from '../../lib/sanity'
+import { allPostsQuery, postBySlugQuery, morePostsInCategoryQuery } from '../../lib/queries'
+import { formatDate, readingTime, cleanTitle, img } from '../../lib/utils'
+
+export async function getStaticPaths() {
+  const posts = await client.fetch(allPostsQuery)
+  return posts.map((post: any) => ({ params: { slug: post.slug.current } }))
+}
+
+const { slug } = Astro.params
+const post = await client.fetch(postBySlugQuery, { slug })
+if (!post) return new Response(null, { status: 404 })
+
+const title = cleanTitle(post.title)
+const cover = img(post.coverImage, 1200, 630)
+const authorPhoto = img(post.author?.photo, 96, 96)
+const more = post.category
+  ? await client.fetch(morePostsInCategoryQuery, { category: post.category.slug.current, slug })
+  : []
+const url = new URL(`/blog/${slug}/`, Astro.site).href
+const rt = readingTime(post.body)
+---
+
+<BaseLayout title={title} description={post.excerpt} ogImage={cover ?? undefined} ogType="article">
+  <article class="article">
+    <header class="wrap head">
+      <p class="mono kicker">
+        {post.category && <a class="tag" href={`/blog/category/${post.category.slug.current}`}>{post.category.title}</a>}
+      </p>
+      <h1>{title}</h1>
+      {post.excerpt && <p class="standfirst">{post.excerpt}</p>}
+      <div class="byline">
+        {post.author && (
+          <a class="who" href={`/blog/author/${post.author.slug.current}`}>
+            {authorPhoto && <img src={authorPhoto} alt="" width="48" height="48" />}
+            <span>{post.author.name}</span>
+          </a>
+        )}
+        <span class="mono">
+          <time datetime={post.publishedAt}>{formatDate(post.publishedAt, 'long')}</time> · {rt} min read
+        </span>
+      </div>
+    </header>
+
+    {cover && (
+      <div class="wrap cover">
+        <img src={cover} alt={post.title} width="1200" height="630" />
+      </div>
+    )}
+
+    <div class="wrap">
+      <div class="prose">
+        <PortableText value={post.body} components={{ type: { image: PortableImage } }} />
+      </div>
+    </div>
+
+    <footer class="wrap end">
+      <div class="prose-width">
+        <ShareLinks url={url} title={title} />
+
+        {post.author && (
+          <aside class="card" aria-label="About the author">
+            {authorPhoto && <img src={authorPhoto} alt={post.author.name} width="72" height="72" />}
+            <div>
+              <p class="mono">Written by</p>
+              <p class="name"><a href={`/blog/author/${post.author.slug.current}`}>{post.author.name}</a></p>
+              {post.author.bio && <p class="bio">{post.author.bio}</p>}
+              {post.author.linkedin && (
+                <p class="mono"><a href={post.author.linkedin} rel="noopener" target="_blank">LinkedIn ↗</a></p>
+              )}
+            </div>
+          </aside>
+        )}
+      </div>
+    </footer>
+  </article>
+
+  <section class="wrap more" aria-labelledby="more-h">
+    <h2 class="section-title" id="more-h">More in {post.category?.title ?? 'essays'}</h2>
+    {more.length > 0 ? (
+      <PostList posts={more} />
+    ) : (
+      <p class="empty">
+        This is the only essay in {post.category?.title ?? 'this topic'} so far.
+        <a href="/blog">Browse all essays.</a>
+      </p>
+    )}
+  </section>
+</BaseLayout>
+
+<style>
+  .head {
+    padding-top: var(--s6);
+    max-width: calc(var(--measure) + var(--gutter) * 2);
+    margin-inline: auto;
+  }
+  .kicker {
+    margin-bottom: var(--s2);
+  }
+  h1 {
+    font-size: clamp(1.875rem, 5vw, 3.25rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .standfirst {
+    margin-top: var(--s3);
+    font-size: 1.375rem;
+    line-height: 1.45;
+    color: var(--umber);
+  }
+  .byline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    margin-top: var(--s4);
+    padding-block: var(--s2);
+    border-block: 1px dashed var(--umber);
+  }
+  .who {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .who:hover span {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .who img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .cover {
+    margin-top: var(--s5);
+    max-width: calc(var(--max) + var(--gutter) * 2);
+  }
+  .cover img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1200 / 630;
+    object-fit: cover;
+  }
+
+  .prose {
+    max-width: var(--measure);
+    margin: var(--s6) auto 0;
+    font-size: 1.1875rem;
+    line-height: 1.65;
+  }
+  @media (min-width: 761px) {
+    .prose {
+      font-size: 1.25rem;
+    }
+  }
+  .prose :global(p) {
+    margin-block: 0 1.25em;
+  }
+  .prose :global(h2) {
+    font-size: 1.75rem;
+    margin: 2em 0 0.6em;
+  }
+  .prose :global(h3) {
+    font-size: 1.3rem;
+    margin: 1.7em 0 0.5em;
+  }
+  .prose :global(a) {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .prose :global(a:hover) {
+    background: var(--gold);
+  }
+  .prose :global(blockquote) {
+    margin: 1.8em 0;
+    padding-left: var(--s3);
+    border-left: 3px solid var(--ink);
+    font-style: italic;
+    color: var(--umber);
+  }
+  .prose :global(ul),
+  .prose :global(ol) {
+    margin: 0 0 1.25em;
+    padding-left: 1.4em;
+    list-style: revert;
+  }
+  .prose :global(li) {
+    margin-block: 0.4em;
+  }
+
+  .end {
+    margin-top: var(--s8);
+  }
+  .prose-width {
+    max-width: var(--measure);
+    margin-inline: auto;
+    display: grid;
+    gap: var(--s5);
+  }
+  .card {
+    display: flex;
+    gap: var(--s3);
+    padding: var(--s3);
+    border: 1px solid var(--mist);
+  }
+  .card img {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex: none;
+  }
+  .name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.125rem;
+  }
+  .name a {
+    text-decoration: none;
+  }
+  .bio {
+    color: var(--umber);
+    margin-block: 4px var(--s1);
+  }
+  .card .mono a {
+    color: var(--ink);
+  }
+  .more {
+    margin-top: var(--s12);
+  }
+  .more h2 {
+    margin-bottom: var(--s3);
+  }
+</style>

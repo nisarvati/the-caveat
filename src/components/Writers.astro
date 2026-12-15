@@ -1,0 +1,103 @@
+---
+import { img } from '../lib/utils'
+interface Props {
+  authors: any[]
+  note: string
+  counts?: Record<string, number>
+  showCounts?: boolean
+}
+const { authors, note, counts = {}, showCounts = false } = Astro.props
+---
+
+{note && <p class="note">{note}</p>}
+{authors.length === 0 ? (
+  <p class="empty">The writers will be introduced here soon.</p>
+) : (
+  <ul class="writers">
+    {authors.map((a) => {
+      const photo = img(a.photo, 400, 400)
+      const n = counts[a._id] ?? 0
+      return (
+        <li>
+          <a class="portrait" href={`/blog/author/${a.slug.current}`} tabindex="-1" aria-hidden="true">
+            {photo ? (
+              <img src={photo} alt="" width="400" height="400" loading="lazy" />
+            ) : (
+              <span class="ph">{a.name?.[0]}</span>
+            )}
+          </a>
+          <h3><a href={`/blog/author/${a.slug.current}`}>{a.name}</a></h3>
+          {a.bio && <p class="bio">{a.bio}</p>}
+          <p class="mono links">
+            {showCounts && <span>{`${n} ${n === 1 ? 'essay' : 'essays'}`}</span>}
+            {a.linkedin && <a href={a.linkedin} rel="noopener" target="_blank">LinkedIn ↗</a>}
+          </p>
+        </li>
+      )
+    })}
+  </ul>
+)}
+
+<style>
+  .note {
+    max-width: 56ch;
+    font-size: 1.1875rem;
+    color: var(--umber);
+    margin-bottom: var(--s5);
+  }
+  .writers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 360px));
+    gap: var(--s5) var(--s4);
+  }
+  .portrait {
+    display: block;
+    aspect-ratio: 1;
+    background: var(--mist);
+    overflow: hidden;
+    margin-bottom: var(--s2);
+  }
+  .portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: grayscale(1);
+    transition: filter 0.3s;
+  }
+  li:hover .portrait img,
+  li:focus-within .portrait img {
+    filter: grayscale(0);
+  }
+  .ph {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-family: var(--font-display);
+    font-size: 4rem;
+    font-weight: 800;
+    color: var(--umber);
+  }
+  h3 {
+    font-size: 1.25rem;
+  }
+  h3 a {
+    text-decoration: none;
+  }
+  h3 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .bio {
+    margin-top: var(--s1);
+    color: var(--umber);
+  }
+  .links {
+    display: flex;
+    gap: var(--s2);
+    margin-top: var(--s1);
+  }
+  .links a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+</style>

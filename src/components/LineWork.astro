@@ -1,0 +1,37 @@
+---
+// Decorative dashed guide lines + tick marks around the docket panel. Purely visual.
+---
+
+<svg class="linework" viewBox="0 0 1200 560" fill="none" aria-hidden="true" focusable="false">
+  <g stroke="#564839" stroke-width="1" stroke-dasharray="5 6">
+    <path d="M0 40 H220 Q250 40 250 70 V250 Q250 280 280 280 H330" />
+    <path d="M1200 40 H980 Q950 40 950 70 V250 Q950 280 920 280 H870" />
+    <path d="M330 280 V470" />
+    <path d="M870 280 V470" />
+  </g>
+  <g fill="#564839">
+    <rect x="326" y="276" width="8" height="8" />
+    <rect x="866" y="276" width="8" height="8" />
+    <rect x="326" y="466" width="8" height="8" />
+    <rect x="866" y="466" width="8" height="8" />
+  </g>
+  <g stroke="#564839" stroke-width="1">
+    <path d="M600 520 V556" />
+    <path d="M582 538 H618" />
+  </g>
+</svg>
+
+<style>
+  .linework {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  @media (max-width: 760px) {
+    .linework {
+      display: none;
+    }
+  }
+</style>

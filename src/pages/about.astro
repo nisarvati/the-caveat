@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import PageTitle from '../components/PageTitle.astro'
+import Writers from '../components/Writers.astro'
+import { PortableText } from 'astro-portabletext'
+import { client } from '../lib/sanity'
+import { allPostsQuery } from '../lib/queries'
+import { getSiteData } from '../lib/site'
+import { defaults } from '../lib/defaults'
+
+const { settings, authors } = await getSiteData()
+const posts = await client.fetch(allPostsQuery)
+const counts: Record<string, number> = {}
+const bySlug: Record<string, number> = {}
+for (const p of posts) {
+  const s = p.author?.slug?.current
+  if (s) bySlug[s] = (bySlug[s] ?? 0) + 1
+}
+for (const a of authors) counts[a._id] = bySlug[a.slug.current] ?? 0
+
+const mission = settings.aboutMission?.length ? settings.aboutMission : null
+const howWeWork = settings.aboutProcess?.length ? settings.aboutProcess : null
+---
+
+<BaseLayout title="About" description="What The Caveat is, how we work, and who writes it.">
+  <PageTitle title="About" kicker="Goal and team" />
+
+  <div class="wrap cols">
+    <section aria-labelledby="mission-h">
+      <h2 class="section-title" id="mission-h">Why we exist</h2>
+      <div class="copy">
+        {mission ? <PortableText value={mission} /> : <p>{defaults.aboutMission}</p>}
+      </div>
+    </section>
+    <section aria-labelledby="process-h">
+      <h2 class="section-title" id="process-h">How we work</h2>
+      <div class="copy">
+        {howWeWork ? <PortableText value={howWeWork} /> : <p>{defaults.aboutProcess}</p>}
+      </div>
+    </section>
+  </div>
+
+  <section class="wrap team" aria-labelledby="team-h">
+    <h2 class="section-title" id="team-h">The writers</h2>
+    <Writers authors={authors} note="" counts={counts} showCounts />
+  </section>
+
+  {settings.contactEmail && (
+    <section class="wrap contact" aria-labelledby="contact-h">
+      <h2 class="section-title" id="contact-h">Get in touch</h2>
+      <p><a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a></p>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .cols {
+    display: grid;
+    gap: var(--s6);
+    margin-top: var(--s8);
+  }
+  .copy {
+    margin-top: var(--s2);
+    font-size: 1.1875rem;
+    max-width: 60ch;
+  }
+  .copy :global(p) {
+    margin-bottom: 1em;
+  }
+  .team {
+    margin-top: var(--s12);
+  }
+  .team h2 {
+    margin-bottom: var(--s4);
+  }
+  .contact {
+    margin-top: var(--s12);
+    font-size: 1.25rem;
+  }
+  .contact a {
+    text-underline-offset: 4px;
+  }
+  @media (min-width: 761px) {
+    .cols {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--s8);
+    }
+  }
+</style>

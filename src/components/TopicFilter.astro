@@ -1,0 +1,87 @@
+---
+// Plain-text topic links that sit on the editorial grid's rule.
+interface Props {
+  categories: any[]
+  current?: string // 'all', a category slug, or nothing
+  showAll?: boolean
+  moreLink?: boolean // "All essays" at the end of the row
+}
+const { categories, current, showAll = true, moreLink = false } = Astro.props
+---
+
+<nav class="topics" aria-label="Topics">
+  <ul>
+    {showAll && (
+      <li><a href="/blog" aria-current={current === 'all' ? 'page' : undefined}>All</a></li>
+    )}
+    {categories.map((c) => (
+      <li>
+        <a href={`/blog/category/${c.slug.current}`} aria-current={current === c.slug.current ? 'page' : undefined}>
+          {c.title}
+        </a>
+      </li>
+    ))}
+    {moreLink && <li><a class="more" href="/blog">All essays</a></li>}
+  </ul>
+</nav>
+
+<script>
+  // On phones the row scrolls sideways: bring the current topic into view
+  const current = document.querySelector('.topics [aria-current]')
+  const row = current?.closest('ul')
+  if (current && row) {
+    const overflow = current.getBoundingClientRect().right - row.getBoundingClientRect().right
+    if (overflow > 0) row.scrollLeft += overflow
+  }
+</script>
+
+<style>
+  .topics {
+    min-width: 0;
+    margin-left: auto;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    column-gap: var(--s3);
+  }
+  a {
+    display: block;
+    padding-block: 8px 6px;
+    border-bottom: 2px solid transparent;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  a:hover {
+    border-bottom-color: var(--mist);
+  }
+  a[aria-current='page'] {
+    border-bottom-color: var(--ink);
+  }
+  .more {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  /* The row scrolls on phones, so the focus ring is drawn inside each link */
+  a:focus-visible {
+    outline-offset: -2px;
+  }
+  @media (max-width: 599.98px) {
+    .topics {
+      width: 100%;
+    }
+    ul {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    a {
+      padding-inline: 2px;
+    }
+  }
+</style>

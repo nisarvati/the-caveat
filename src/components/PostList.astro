@@ -1,0 +1,11 @@
+---
+import PostRow from './PostRow.astro'
+interface Props {
+  posts: any[]
+}
+const { posts } = Astro.props
+---
+
+<ul class="list">
+  {posts.map((p) => <PostRow post={p} />)}
+</ul>

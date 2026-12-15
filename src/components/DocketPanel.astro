@@ -1,0 +1,149 @@
+---
+import { img, formatDate, readingTime, cleanTitle, pad } from '../lib/utils'
+
+interface Props {
+  post: any | null
+  note?: string
+  counts: { essays: number; topics: number; writers: number }
+}
+const { post, note, counts } = Astro.props
+const photo = post?.author?.photo ? img(post.author.photo, 80, 80) : null
+---
+
+<section class="docket-wrap" aria-labelledby="docket-label">
+  <article class="docket on-ink">
+    <p class="mono label" id="docket-label">Editor's pick</p>
+    {post ? (
+      <>
+        {post.category && <p class="topic">{post.category.title}</p>}
+        <h2><a href={`/blog/${post.slug.current}`}>{cleanTitle(post.title)}</a></h2>
+        {(note || post.excerpt) && <p class="note">{note || post.excerpt}</p>}
+        <div class="meta">
+          {post.author && (
+            <span class="by">
+              {photo && <img src={photo} alt="" width="40" height="40" />}
+              <span>{post.author.name}</span>
+            </span>
+          )}
+          <span class="mono">{formatDate(post.publishedAt)} · {readingTime(post.body)} min read</span>
+        </div>
+        <a class="btn btn--gold" href={`/blog/${post.slug.current}`}>Read the essay <span aria-hidden="true">→</span></a>
+      </>
+    ) : (
+      <>
+        <h2>The first essay is on its way.</h2>
+        <p class="note">Check back soon, or follow the RSS feed to be told when it lands.</p>
+        <a class="btn btn--gold" href="/rss.xml">Open the RSS feed</a>
+      </>
+    )}
+  </article>
+
+  <p class="counter mono" aria-label="Site totals">
+    <span>Essays on record: {pad(counts.essays)}</span>
+    <span aria-hidden="true">·</span>
+    <span>Topics: {pad(counts.topics)}</span>
+    <span aria-hidden="true">·</span>
+    <span>Writers: {pad(counts.writers)}</span>
+  </p>
+</section>
+
+<style>
+  .docket-wrap {
+    position: relative;
+    max-width: 760px;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .docket {
+    position: relative;
+    background: var(--ink);
+    color: var(--stone);
+    padding: var(--s6) var(--s6) var(--s5);
+    display: grid;
+    gap: var(--s2);
+    justify-items: start;
+  }
+  .docket::after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid var(--gold);
+    pointer-events: none;
+  }
+  .label {
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .topic {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mist);
+  }
+  h2 {
+    font-size: clamp(1.5rem, 3.4vw, 2.25rem);
+    font-weight: 800;
+    line-height: 1.02;
+    text-transform: uppercase;
+  }
+  h2 a {
+    text-decoration: none;
+  }
+  h2 a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--gold);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+  .note {
+    font-size: 1.1875rem;
+    color: var(--mist);
+    max-width: 48ch;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s3);
+    margin-block: var(--s1) var(--s2);
+  }
+  .meta .mono {
+    color: var(--mist);
+  }
+  .by {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+  .by img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .counter {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s1) var(--s2);
+    margin-top: var(--s3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  @media (max-width: 760px) {
+    .docket-wrap {
+      padding-inline: 0;
+    }
+    .docket {
+      padding: var(--s5) var(--s3) var(--s4);
+    }
+    .counter {
+      padding-inline: var(--gutter);
+    }
+  }
+</style>

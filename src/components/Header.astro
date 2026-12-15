@@ -7,48 +7,82 @@ const links = [
 ]
 ---
 
-<header class="site-header">
+<header class="site-header" data-header>
   <div class="wrap bar">
     <a href="/" class="wordmark" aria-label="The Caveat, home">The Caveat</a>
 
-    <nav class="inline-nav" aria-label="Primary">
-      {links.map((l) => (
-        <a href={l.href} aria-current={l.active ? 'page' : undefined}>{l.label}</a>
-      ))}
-    </nav>
+    <div class="right">
+      <nav class="inline-nav" aria-label="Primary">
+        {links.map((l) => (
+          <a href={l.href} aria-current={l.active ? 'page' : undefined}>{l.label}</a>
+        ))}
+      </nav>
 
-    <div class="pills">
-      <span class="pill clock" role="timer" aria-label="Current time in New Delhi">
-        <span class="clock-city">New Delhi</span>
-        <span class="clock-time" id="clock" data-clock>--:--:--</span>
-        <span>IST</span>
-      </span>
-      <button class="pill menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel" id="menu-btn">
-        Menu
-      </button>
+      <div class="pills">
+        <span class="pill clock" role="timer" aria-label="Current time in New Delhi">
+          <span class="clock-city">New Delhi</span>
+          <span class="clock-time" data-clock>--:--:--</span>
+          <span>IST</span>
+        </span>
+        <button class="pill menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel" id="menu-btn">
+          Menu
+        </button>
+      </div>
     </div>
   </div>
-
-  <nav class="menu-panel" id="menu-panel" aria-label="Menu" hidden>
-    <div class="wrap">
-      {links.map((l) => (
-        <a href={l.href} aria-current={l.active ? 'page' : undefined}>{l.label}</a>
-      ))}
-    </div>
-  </nav>
+  <span class="progress" data-progress aria-hidden="true" hidden></span>
 </header>
+
+<!-- Outside <header>: a glass element cannot blur the page from inside another one -->
+<nav class="menu-panel" id="menu-panel" aria-label="Menu">
+  <div class="wrap">
+    {links.map((l) => (
+      <a href={l.href} aria-current={l.active ? 'page' : undefined}>{l.label}</a>
+    ))}
+  </div>
+</nav>
 
 <style>
   .site-header {
-    position: relative;
+    height: var(--header-h);
+    position: sticky;
+    top: 0;
     z-index: 50;
     padding-block: var(--s3);
+    border-bottom: 1px solid transparent;
+    transition: background-color 0.25s, border-color 0.25s;
+  }
+  .site-header.is-scrolled,
+  .site-header.menu-open,
+  .menu-panel {
+    background: rgb(228 223 212 / 0.6);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+    border-bottom: 1px solid var(--mist);
+  }
+  .progress {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 100%;
+    height: 2px;
+    background: var(--gold);
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+  .progress[hidden] {
+    display: none;
   }
   .bar {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: var(--s3);
+  }
+  .right {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s5);
   }
   .wordmark {
     font-family: var(--font-display);
@@ -61,7 +95,6 @@ const links = [
   .inline-nav {
     display: none;
     gap: var(--s4);
-    margin-inline: auto var(--s4);
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 0.875rem;
@@ -110,14 +143,20 @@ const links = [
     border-color: var(--ink);
   }
   .menu-panel {
-    position: absolute;
+    position: fixed;
+    z-index: 49;
     inset-inline: 0;
-    top: 100%;
-    background: var(--stone);
-    border-block: 1px solid var(--mist);
+    top: var(--menu-top, 82px);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-12px);
+    transition: opacity 0.2s, transform 0.25s, visibility 0s 0.25s;
   }
-  .menu-panel[hidden] {
-    display: none;
+  .menu-panel.is-open {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.2s, transform 0.25s;
   }
   .menu-panel .wrap {
     display: grid;
@@ -134,9 +173,13 @@ const links = [
   .menu-panel a:last-child {
     border-bottom: 0;
   }
-  @media (min-width: 761px) {
+  @media (min-width: 900px) {
     .inline-nav {
       display: flex;
+    }
+    .menu-btn,
+    .menu-panel {
+      display: none;
     }
   }
   @media (max-width: 480px) {
@@ -150,7 +193,10 @@ const links = [
 </style>
 
 <script>
-  const clock = document.querySelector<HTMLElement>('[data-clock]')
+  // Runs once. Listeners are delegated and elements are looked up each time,
+  // so everything keeps working after a view transition swaps the page.
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)
+
   const fmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kolkata',
     hour: '2-digit',
@@ -159,23 +205,64 @@ const links = [
     hour12: false,
   })
   const tick = () => {
+    const clock = $('[data-clock]')
     if (clock) clock.textContent = fmt.format(new Date())
   }
-  tick()
   setInterval(tick, 1000)
 
-  const btn = document.getElementById('menu-btn')
-  const panel = document.getElementById('menu-panel')
-  btn?.addEventListener('click', () => {
-    const open = btn.getAttribute('aria-expanded') === 'true'
-    btn.setAttribute('aria-expanded', String(!open))
-    if (panel) panel.hidden = open
+  // Glass after 24px, and reading progress on article pages
+  const onScroll = () => {
+    $('[data-header]')?.classList.toggle('is-scrolled', scrollY > 24)
+    const bar = $('[data-progress]')
+    const body = $('[data-progress-body]')
+    if (!bar) return
+    bar.hidden = !body
+    if (!body) return
+    const distance = body.getBoundingClientRect().bottom + scrollY - innerHeight
+    bar.style.transform = `scaleX(${distance > 0 ? Math.min(1, scrollY / distance) : 1})`
+  }
+  addEventListener('scroll', onScroll, { passive: true })
+  addEventListener('resize', onScroll)
+
+  // Mobile menu
+  const isOpen = () => $('#menu-btn')?.getAttribute('aria-expanded') === 'true'
+  const setMenu = (open: boolean) => {
+    const btn = $('#menu-btn')
+    const panel = $('#menu-panel')
+    const header = $('[data-header]')
+    if (!btn || !panel || !header) return
+    panel.style.setProperty('--menu-top', `${header.getBoundingClientRect().bottom}px`)
+    btn.setAttribute('aria-expanded', String(open))
+    panel.classList.toggle('is-open', open)
+    header.classList.toggle('menu-open', open)
+    document.querySelectorAll<HTMLElement>('main, .site-footer, .wordmark').forEach((el) => (el.inert = open))
+  }
+  document.addEventListener('click', (e) => {
+    const target = e.target as Element
+    if (target.closest('#menu-btn')) {
+      setMenu(!isOpen())
+      // the panel is visible from the next frame
+      if (isOpen()) requestAnimationFrame(() => $('#menu-panel a')?.focus())
+    } else if (isOpen() && (target.closest('#menu-panel a') || !target.closest('#menu-panel'))) {
+      setMenu(false)
+    }
   })
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && btn?.getAttribute('aria-expanded') === 'true') {
-      btn.setAttribute('aria-expanded', 'false')
-      if (panel) panel.hidden = true
-      btn.focus()
+    if (!isOpen()) return
+    if (e.key === 'Escape') {
+      setMenu(false)
+      $('#menu-btn')?.focus()
+    } else if (e.key === 'Tab') {
+      const ring = [$('#menu-btn')!, ...document.querySelectorAll<HTMLElement>('#menu-panel a')]
+      const i = ring.indexOf(document.activeElement as HTMLElement)
+      e.preventDefault()
+      ring[(i + (e.shiftKey ? -1 : 1) + ring.length) % ring.length].focus()
     }
+  })
+  matchMedia('(min-width: 900px)').addEventListener('change', (e) => e.matches && setMenu(false))
+
+  document.addEventListener('astro:page-load', () => {
+    tick()
+    onScroll()
   })
 </script>

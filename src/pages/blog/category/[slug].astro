@@ -4,6 +4,7 @@ import EditorialGrid from '../../../components/EditorialGrid.astro'
 import { client } from '../../../lib/sanity'
 import { allCategoriesQuery, postsByCategoryQuery, latestPostsQuery } from '../../../lib/queries'
 import { getSiteData } from '../../../lib/site'
+import { soFar } from '../../../lib/utils'
 
 export async function getStaticPaths() {
   const categories = await client.fetch(allCategoriesQuery)
@@ -30,8 +31,7 @@ const n = posts.length
       posts={posts}
       categories={categories}
       heading={category.title}
-      kicker={`Topic · ${n} ${n === 1 ? 'essay' : 'essays'}`}
-      intro={category.description}
+      intro={[category.description?.trim().replace(/([^.!?])$/, '$1.'), soFar(n)].filter(Boolean).join(' ')}
       current={slug}
     >
       <p class="empty" slot="empty">
@@ -43,9 +43,3 @@ const n = posts.length
     </EditorialGrid>
   </div>
 </BaseLayout>
-
-<style>
-  .page {
-    padding-top: var(--s6);
-  }
-</style>

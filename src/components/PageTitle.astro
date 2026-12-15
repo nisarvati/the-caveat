@@ -1,31 +1,21 @@
 ---
 interface Props {
   title: string
-  kicker?: string
 }
-const { title, kicker } = Astro.props
+const { title } = Astro.props
 ---
 
-<div class="wrap pt">
-  {kicker && <p class="mono kicker">{kicker}</p>}
+<div class="wrap">
   <h1>{title}</h1>
   <slot />
 </div>
 
 <style>
-  .pt {
-    padding-top: var(--s6);
-  }
-  .kicker {
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: var(--s2);
-  }
   h1 {
-    font-size: clamp(2rem, 6vw, 4rem);
+    font-size: clamp(2.125rem, 6vw, 4rem);
     font-weight: 800;
-    line-height: 0.98;
+    line-height: 1.05;
     letter-spacing: -0.02em;
-    text-transform: uppercase;
+    text-wrap: balance;
   }
 </style>

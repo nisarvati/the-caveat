@@ -5,18 +5,27 @@ import { schemaTypes } from './schemaTypes'
 
 const SINGLETON_TYPES = ['siteSettings']
 
-export default defineConfig({
-  name: 'the-caveat',
-  title: 'The Caveat',
-
+const shared = {
   projectId: 'gskqeg2x',
-  dataset: 'production',
 
-  plugins: [
+  schema: {
+    types: schemaTypes,
+    templates: (templates: any[]) => templates.filter(({ schemaType }) => !SINGLETON_TYPES.includes(schemaType)),
+  },
+
+  document: {
+    actions: (input: any[], context: { schemaType: string }) =>
+      SINGLETON_TYPES.includes(context.schemaType)
+        ? input.filter(({ action }) => action && !['unpublish', 'delete', 'duplicate'].includes(action))
+        : input,
+  },
+}
+
+const plugins = (listTitle: string) => [
     structureTool({
       structure: (S) =>
         S.list()
-          .title('Content')
+          .title(listTitle)
           .items([
             S.listItem()
               .title('Site settings')
@@ -29,17 +38,24 @@ export default defineConfig({
           ]),
     }),
     visionTool(),
-  ],
+]
 
-  schema: {
-    types: schemaTypes,
-    templates: (templates) => templates.filter(({ schemaType }) => !SINGLETON_TYPES.includes(schemaType)),
+export default defineConfig([
+  {
+    ...shared,
+    name: 'the-caveat',
+    title: 'The Caveat',
+    basePath: '/production',
+    dataset: 'production',
+    plugins: plugins('Content'),
   },
-
-  document: {
-    actions: (input, context) =>
-      SINGLETON_TYPES.includes(context.schemaType)
-        ? input.filter(({ action }) => action && !['unpublish', 'delete', 'duplicate'].includes(action))
-        : input,
+  {
+    ...shared,
+    name: 'the-caveat-development',
+    title: 'The Caveat (development)',
+    subtitle: 'Sample content only. Do not publish real essays here.',
+    basePath: '/development',
+    dataset: 'development',
+    plugins: plugins('DEVELOPMENT: sample content'),
   },
-})
+])

@@ -9,13 +9,15 @@ const posts = await client.fetch(latestPostsQuery, { limit: 3 })
 ---
 
 <BaseLayout title="Page not found" description="That page doesn't exist.">
-  <PageTitle title="Not found" kicker="404">
+  <div class="screen">
+  <PageTitle title="Not found">
     <p class="msg">That page doesn't exist, or has moved. Try the essays instead.</p>
     <p class="cta"><a class="btn" href="/blog">Go to the essays <span aria-hidden="true">→</span></a></p>
   </PageTitle>
+  </div>
 
   {posts.length > 0 && (
-    <section class="wrap latest" aria-labelledby="latest-h">
+    <section class="wrap screen latest" aria-labelledby="latest-h">
       <h2 class="section-title" id="latest-h">Latest essays</h2>
       <PostList posts={posts} />
     </section>
@@ -31,10 +33,15 @@ const posts = await client.fetch(latestPostsQuery, { limit: 3 })
   .cta {
     margin-top: var(--s3);
   }
-  .latest {
-    margin-top: var(--s10);
-  }
   .latest h2 {
     margin-bottom: var(--s3);
+  }
+  @media (max-height: 760px) {
+    .latest :global(.excerpt) {
+      display: none;
+    }
+    .latest :global(.row:nth-child(n + 3)) {
+      display: none;
+    }
   }
 </style>

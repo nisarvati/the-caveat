@@ -1,5 +1,5 @@
 ---
-import { img } from '../lib/utils'
+import { img, countLabel } from '../lib/utils'
 interface Props {
   authors: any[]
   note: string
@@ -23,13 +23,13 @@ const { authors, note, counts = {}, showCounts = false } = Astro.props
             {photo ? (
               <img src={photo} alt="" width="400" height="400" loading="lazy" />
             ) : (
-              <span class="ph">{a.name?.[0]}</span>
+              <span class="ph">{a.name?.match(/\p{L}/u)?.[0]}</span>
             )}
           </a>
           <h3><a href={`/blog/author/${a.slug.current}`}>{a.name}</a></h3>
           {a.bio && <p class="bio">{a.bio}</p>}
           <p class="mono links">
-            {showCounts && <span>{`${n} ${n === 1 ? 'essay' : 'essays'}`}</span>}
+            {showCounts && <span>{countLabel(n)}</span>}
             {a.linkedin && <a href={a.linkedin} rel="noopener" target="_blank">LinkedIn ↗</a>}
           </p>
         </li>
@@ -47,11 +47,18 @@ const { authors, note, counts = {}, showCounts = false } = Astro.props
   }
   .writers {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 360px));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s5) var(--s4);
   }
+  @media (min-width: 761px) {
+    .writers {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
   .portrait {
+    text-decoration: none;
     display: block;
+    width: 160px;
     aspect-ratio: 1;
     background: var(--mist);
     overflow: hidden;
@@ -99,5 +106,36 @@ const { authors, note, counts = {}, showCounts = false } = Astro.props
   .links a {
     color: var(--ink);
     text-underline-offset: 3px;
+  }
+  @media (max-width: 760px) {
+    .note {
+      margin-bottom: var(--s3);
+    }
+    .writers {
+      gap: var(--s3);
+    }
+    li {
+      display: grid;
+      grid-template-columns: 80px minmax(0, 1fr);
+      column-gap: var(--s2);
+      align-content: start;
+    }
+    .portrait {
+      grid-row: 1 / span 3;
+      width: 80px;
+      margin: 0;
+      align-self: start;
+    }
+    .ph {
+      font-size: 2rem;
+    }
+    li > :not(.portrait) {
+      grid-column: 2;
+    }
+    .bio {
+      margin-top: 0;
+      font-size: 0.9375rem;
+      line-height: 1.45;
+    }
   }
 </style>

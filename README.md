@@ -16,16 +16,35 @@ Requires Node 22.12 or newer (Astro 6). Astro 7 needs Node 22.23.4+.
 
 Copy `.env.example` to `.env` and set `PUBLIC_SITE_URL` to the deployed URL (canonical links, sitemap, RSS and OG tags). The Sanity dataset is public, so no token is needed.
 
-## First-time content setup
+## Content and seeding
 
-Seed the editable site copy once (never overwrites an existing document):
+Create an Editor token at sanity.io/manage (project `gskqeg2x`, API, Tokens) and put it in `studio/.env.local` as `SANITY_API_WRITE_TOKEN`. That file is git-ignored.
 
 ```sh
 cd studio
-npx sanity exec scripts/seed-settings.mjs --with-user-token
+npm run seed:prod -- --dry-run   # show what would change
+npm run seed:prod                # real content only; fills empty fields, never deletes
+
+npx sanity dataset create development --visibility public   # once
+npm run seed:dev                 # copies of the real documents plus [Sample] content
 ```
 
-Then edit everything under **Site settings** in the Studio: headline, intro, editor's pick, About copy, contact email and socials. Writers, topics and essays are separate documents. Topic order is set with the optional `order` field on each category.
+Edit everything under **Site settings** in the Studio: headline, intro, editor's pick, About copy, contact email and socials. Writers, topics and essays are separate documents. Topic order is set with the optional `order` field on each category.
+
+## Datasets
+
+| Dataset | Holds | Used by |
+| --- | --- | --- |
+| `production` | Real content only | The deployed site |
+| `development` | Real copies plus `[Sample]` content | Layout testing |
+
+Preview the full sample site with:
+
+```sh
+PUBLIC_SANITY_DATASET=development npm run dev
+```
+
+**Vercel must use `production`** (leave `PUBLIC_SANITY_DATASET` unset or set it to `production`). The Studio's workspace switcher lists both; write real essays only in **The Caveat**, never in **The Caveat (development)**.
 
 ## Publishing (static site, rebuild on change)
 

@@ -23,7 +23,8 @@ const howWeWork = settings.aboutProcess?.length ? settings.aboutProcess : null
 ---
 
 <BaseLayout title="About" description="What The Caveat is, how we work, and who writes it.">
-  <PageTitle title="About" kicker="Goal and team" />
+  <div class="screen">
+  <PageTitle title="About" />
 
   <div class="wrap cols">
     <section aria-labelledby="mission-h">
@@ -40,7 +41,9 @@ const howWeWork = settings.aboutProcess?.length ? settings.aboutProcess : null
     </section>
   </div>
 
-  <section class="wrap team" aria-labelledby="team-h">
+  </div>
+
+  <section class="wrap screen" aria-labelledby="team-h">
     <h2 class="section-title" id="team-h">The writers</h2>
     <Writers authors={authors} note="" counts={counts} showCounts />
   </section>
@@ -57,7 +60,7 @@ const howWeWork = settings.aboutProcess?.length ? settings.aboutProcess : null
   .cols {
     display: grid;
     gap: var(--s6);
-    margin-top: var(--s8);
+    margin-top: var(--s5);
   }
   .copy {
     margin-top: var(--s2);
@@ -67,14 +70,11 @@ const howWeWork = settings.aboutProcess?.length ? settings.aboutProcess : null
   .copy :global(p) {
     margin-bottom: 1em;
   }
-  .team {
-    margin-top: var(--s12);
-  }
-  .team h2 {
+  section h2#team-h {
     margin-bottom: var(--s4);
   }
   .contact {
-    margin-top: var(--s12);
+    padding-block: var(--section);
     font-size: 1.25rem;
   }
   .contact a {
@@ -84,6 +84,16 @@ const howWeWork = settings.aboutProcess?.length ? settings.aboutProcess : null
     .cols {
       grid-template-columns: 1fr 1fr;
       gap: var(--s8);
+    }
+  }
+  @media (max-width: 760px) and (max-height: 760px) {
+    .cols {
+      margin-top: var(--s3);
+      gap: var(--s3);
+    }
+    .copy {
+      font-size: 0.9375rem;
+      line-height: 1.45;
     }
   }
 </style>

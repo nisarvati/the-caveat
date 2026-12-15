@@ -5,6 +5,7 @@ import { client } from '../../lib/sanity'
 import { allPostsQuery } from '../../lib/queries'
 import { getSiteData } from '../../lib/site'
 import { defaults } from '../../lib/defaults'
+import { soFar } from '../../lib/utils'
 
 const posts = await client.fetch(allPostsQuery)
 const { settings, categories } = await getSiteData()
@@ -16,8 +17,7 @@ const { settings, categories } = await getSiteData()
       posts={posts}
       categories={categories}
       heading="All essays"
-      kicker={`${posts.length} on record`}
-      intro={settings.latestIntro || defaults.latestIntro}
+      intro={`${settings.latestIntro || defaults.latestIntro} ${soFar(posts.length)}`}
       current="all"
       switchable
     >
@@ -25,9 +25,3 @@ const { settings, categories } = await getSiteData()
     </EditorialGrid>
   </div>
 </BaseLayout>
-
-<style>
-  .page {
-    padding-top: var(--s6);
-  }
-</style>

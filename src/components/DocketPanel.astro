@@ -1,5 +1,5 @@
 ---
-import { img, formatDate, readingTime, cleanTitle, pad } from '../lib/utils'
+import { img, formatDate, readingTime, cleanTitle, countLabel } from '../lib/utils'
 
 interface Props {
   post: any | null
@@ -11,12 +11,12 @@ const photo = post?.author?.photo ? img(post.author.photo, 80, 80) : null
 ---
 
 <section class="docket-wrap" aria-labelledby="docket-label">
-  <article class="docket on-ink">
+  <article class="docket on-ink" data-docket>
     <p class="mono label" id="docket-label">Editor's pick</p>
     {post ? (
       <>
         {post.category && <p class="topic">{post.category.title}</p>}
-        <h2><a href={`/blog/${post.slug.current}`}>{cleanTitle(post.title)}</a></h2>
+        <h2 transition:name={`title-${post.slug.current}`}><a href={`/blog/${post.slug.current}`}>{cleanTitle(post.title)}</a></h2>
         {(note || post.excerpt) && <p class="note">{note || post.excerpt}</p>}
         <div class="meta">
           {post.author && (
@@ -39,11 +39,11 @@ const photo = post?.author?.photo ? img(post.author.photo, 80, 80) : null
   </article>
 
   <p class="counter mono" aria-label="Site totals">
-    <span>Essays on record: {pad(counts.essays)}</span>
+    <span>{countLabel(counts.essays)}</span>
     <span aria-hidden="true">·</span>
-    <span>Topics: {pad(counts.topics)}</span>
+    <span>{`${counts.topics} ${counts.topics === 1 ? 'topic' : 'topics'}`}</span>
     <span aria-hidden="true">·</span>
-    <span>Writers: {pad(counts.writers)}</span>
+    <span>{`${counts.writers} ${counts.writers === 1 ? 'writer' : 'writers'}`}</span>
   </p>
 </section>
 
@@ -62,6 +62,34 @@ const photo = post?.author?.photo ? img(post.author.photo, 80, 80) : null
     display: grid;
     gap: var(--s2);
     justify-items: start;
+    transition: transform 0.4s ease-out;
+  }
+  /* One diagonal gold sweep across the frame */
+  .docket::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 10px;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(115deg, transparent 40%, var(--gold) 50%, transparent 60%) no-repeat;
+    background-size: 250% 100%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .docket:global(.sheen)::before {
+    animation: sheen 900ms ease-in-out;
+  }
+  @keyframes sheen {
+    from {
+      opacity: 1;
+      background-position: 100% 0;
+    }
+    to {
+      opacity: 1;
+      background-position: 0 0;
+    }
   }
   .docket::after {
     content: '';
@@ -72,21 +100,17 @@ const photo = post?.author?.photo ? img(post.author.photo, 80, 80) : null
   }
   .label {
     color: var(--gold);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
   }
   .topic {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--mist);
   }
   h2 {
     font-size: clamp(1.5rem, 3.4vw, 2.25rem);
     font-weight: 800;
     line-height: 1.02;
-    text-transform: uppercase;
   }
   h2 a {
     text-decoration: none;
@@ -132,8 +156,6 @@ const photo = post?.author?.photo ? img(post.author.photo, 80, 80) : null
     justify-content: center;
     gap: var(--s1) var(--s2);
     margin-top: var(--s3);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
   }
   @media (max-width: 760px) {
     .docket-wrap {
@@ -147,3 +169,32 @@ const photo = post?.author?.photo ? img(post.author.photo, 80, 80) : null
     }
   }
 </style>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const panel = document.querySelector<HTMLElement>('[data-docket]')
+    if (!panel || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        panel.classList.add('sheen')
+        seen.disconnect()
+      },
+      { threshold: 0.5 }
+    )
+    seen.observe(panel)
+
+    // Tilt toward the cursor, mouse and trackpad only
+    if (!matchMedia('(hover: hover) and (pointer: fine) and (min-width: 761px)').matches) return
+    const MAX = 3
+    const wrap = panel.parentElement!
+    panel.addEventListener('pointermove', (e) => {
+      const r = wrap.getBoundingClientRect()
+      const x = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5))
+      const y = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / panel.offsetHeight - 0.5))
+      panel.style.transform = `perspective(1200px) rotateX(${(-y * 2 * MAX).toFixed(2)}deg) rotateY(${(x * 2 * MAX).toFixed(2)}deg)`
+    })
+    panel.addEventListener('pointerleave', () => (panel.style.transform = ''))
+  })
+</script>

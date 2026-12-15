@@ -27,12 +27,14 @@ const { categories, current, showAll = true, moreLink = false } = Astro.props
 
 <script>
   // On phones the row scrolls sideways: bring the current topic into view
-  const current = document.querySelector('.topics [aria-current]')
-  const row = current?.closest('ul')
-  if (current && row) {
-    const overflow = current.getBoundingClientRect().right - row.getBoundingClientRect().right
-    if (overflow > 0) row.scrollLeft += overflow
-  }
+  document.addEventListener('astro:page-load', () => {
+    const current = document.querySelector('.topics [aria-current]')
+    const row = current?.closest('ul')
+    if (current && row) {
+      const overflow = current.getBoundingClientRect().right - row.getBoundingClientRect().right
+      if (overflow > 0) row.scrollLeft += overflow
+    }
+  })
 </script>
 
 <style>
@@ -42,9 +44,13 @@ const { categories, current, showAll = true, moreLink = false } = Astro.props
   }
   ul {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
     column-gap: var(--s3);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  /* right-aligned when it fits, without cutting off the start when it scrolls */
+  li:first-child {
+    margin-left: auto;
   }
   a {
     display: block;
@@ -74,11 +80,8 @@ const { categories, current, showAll = true, moreLink = false } = Astro.props
     .topics {
       width: 100%;
     }
-    ul {
-      flex-wrap: nowrap;
-      justify-content: flex-start;
-      overflow-x: auto;
-      scrollbar-width: none;
+    li:first-child {
+      margin-left: 0;
     }
     a {
       padding-inline: 2px;

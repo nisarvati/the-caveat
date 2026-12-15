@@ -17,6 +17,7 @@ const src = post.coverImage?.asset ? cover(600, 800) : null
     <div class="frame">
       {src && (
         <img
+          transition:name={`cover-${post.slug.current}`}
           src={src}
           srcset={`${src} 1x, ${cover(1200, 1600)} 2x`}
           alt=""
@@ -45,6 +46,7 @@ const src = post.coverImage?.asset ? cover(600, 800) : null
     text-decoration: none;
   }
   article {
+    height: 100%;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -94,6 +96,7 @@ const src = post.coverImage?.asset ? cover(600, 800) : null
     line-clamp: 2;
   }
   .read {
+    margin-top: auto;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 0.8125rem;

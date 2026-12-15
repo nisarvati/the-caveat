@@ -44,16 +44,16 @@ const t = encodeURIComponent(title)
 </style>
 
 <script>
-  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const status = btn.parentElement?.querySelector('.status')
-      try {
-        await navigator.clipboard.writeText(btn.dataset.copy ?? location.href)
-        if (status) status.textContent = 'Link copied'
-      } catch {
-        if (status) status.textContent = 'Copy failed'
-      }
-      setTimeout(() => status && (status.textContent = ''), 2500)
-    })
+  document.addEventListener('click', async (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>('[data-copy]')
+    if (!btn) return
+    const status = btn.parentElement?.querySelector('.status')
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copy ?? location.href)
+      if (status) status.textContent = 'Link copied'
+    } catch {
+      if (status) status.textContent = 'Copy failed'
+    }
+    setTimeout(() => status && (status.textContent = ''), 2500)
   })
 </script>

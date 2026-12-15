@@ -139,3 +139,15 @@ export const morePostsInCategoryQuery = `
     category->{ title, slug }
   }
 `
+
+// Homepage bookshelf: every category with its essay count and two latest essays
+export const shelfQuery = `
+  *[_type == "category"] | order(coalesce(order, 9999) asc, title asc) {
+    _id,
+    title,
+    slug,
+    description,
+    "postCount": count(*[_type == "post" && category._ref == ^._id]),
+    "latest": *[_type == "post" && category._ref == ^._id] | order(publishedAt desc) [0...2] { title, slug, publishedAt }
+  }
+`

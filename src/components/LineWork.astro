@@ -1,35 +1,60 @@
 ---
-// Decorative dashed guide lines + tick marks around the docket panel. Purely visual.
+// Decorative dashed guide lines that run from the page edges into the Editor's pick panel.
 ---
 
-<svg class="linework" viewBox="0 0 1200 560" fill="none" aria-hidden="true" focusable="false">
-  <g stroke="#564839" stroke-width="1" stroke-dasharray="5 6">
-    <path d="M0 40 H220 Q250 40 250 70 V250 Q250 280 280 280 H330" />
-    <path d="M1200 40 H980 Q950 40 950 70 V250 Q950 280 920 280 H870" />
-    <path d="M330 280 V470" />
-    <path d="M870 280 V470" />
-  </g>
-  <g fill="#564839">
-    <rect x="326" y="276" width="8" height="8" />
-    <rect x="866" y="276" width="8" height="8" />
-    <rect x="326" y="466" width="8" height="8" />
-    <rect x="866" y="466" width="8" height="8" />
-  </g>
-  <g stroke="#564839" stroke-width="1">
-    <path d="M600 520 V556" />
-    <path d="M582 538 H618" />
-  </g>
-</svg>
+<div class="linework" aria-hidden="true">
+  {['left', 'right'].map((side) => (
+    <div class={side}>
+      <span class="out" />
+      <span class="in" />
+    </div>
+  ))}
+</div>
 
 <style>
   .linework {
+    --half-panel: 332px;
+    --run: 48px;
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
     pointer-events: none;
   }
-  @media (max-width: 760px) {
+  .linework > div {
+    position: absolute;
+    top: 48px;
+    bottom: 0;
+    width: calc(50% - var(--half-panel));
+  }
+  .left {
+    left: 0;
+  }
+  .right {
+    right: 0;
+    transform: scaleX(-1);
+  }
+  span {
+    position: absolute;
+    border: 0 dashed var(--umber);
+  }
+  /* in from the page edge, then down */
+  .out {
+    left: 0;
+    right: var(--run);
+    top: 0;
+    height: 96px;
+    border-width: 1px 1px 0 0;
+    border-top-right-radius: 28px;
+  }
+  /* on down, then into the panel */
+  .in {
+    right: 0;
+    width: calc(var(--run) + 1px);
+    top: 96px;
+    height: 160px;
+    border-width: 0 0 1px 1px;
+    border-bottom-left-radius: 28px;
+  }
+  @media (max-width: 999.98px) {
     .linework {
       display: none;
     }

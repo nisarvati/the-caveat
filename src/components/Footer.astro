@@ -12,10 +12,11 @@ const socials = Object.entries({
   Instagram: settings.socials?.instagram,
 }).filter(([, url]) => url)
 const year = new Date().getFullYear()
+const elsewhere = socials.length > 0 || Boolean(settings.contactEmail)
 ---
 
 <footer class="site-footer on-ink">
-  <div class="wrap grid">
+  <div class:list={['wrap', 'grid', { four: elsewhere }]}>
     <div class="brand">
       <a href="/" class="wordmark">The Caveat</a>
       <p>{TAGLINE}</p>
@@ -43,24 +44,25 @@ const year = new Date().getFullYear()
       </ul>
     </nav>
 
-    <div>
-      <h2 class="label">Elsewhere</h2>
-      <ul>
-        {socials.map(([name, url]) => (
-          <li><a href={url} rel="noopener" target="_blank">{name}</a></li>
-        ))}
-        {settings.contactEmail && (
-          <li><a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a></li>
-        )}
-        {socials.length === 0 && !settings.contactEmail && <li class="quiet">Contact details coming soon.</li>}
-      </ul>
-    </div>
+    {elsewhere && (
+      <div>
+        <h2 class="label">Elsewhere</h2>
+        <ul>
+          {socials.map(([name, url]) => (
+            <li><a href={url} rel="noopener" target="_blank">{name}</a></li>
+          ))}
+          {settings.contactEmail && (
+            <li><a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a></li>
+          )}
+        </ul>
+      </div>
+    )}
   </div>
 
   <!-- NEWSLETTER: reserved spot. Add a signup form here when a mailing provider is chosen. -->
 
   <div class="wrap legal">
-    <span class="mono">© {year} The Caveat. Free to read, no sponsors.</span>
+    <p class="mono">© {year} The Caveat. Free to read, no sponsors.</p>
   </div>
 </footer>
 
@@ -68,7 +70,6 @@ const year = new Date().getFullYear()
   .site-footer {
     background: var(--ink);
     color: var(--stone);
-    margin-top: var(--s12);
     padding-block: var(--s8) var(--s4);
   }
   .grid {
@@ -114,6 +115,8 @@ const year = new Date().getFullYear()
   }
   .legal {
     margin-top: var(--s8);
+  }
+  .legal p {
     padding-top: var(--s3);
     border-top: 1px dashed var(--umber);
   }
@@ -122,6 +125,9 @@ const year = new Date().getFullYear()
   }
   @media (min-width: 761px) {
     .grid {
+      grid-template-columns: 1.4fr 1fr 1fr;
+    }
+    .grid.four {
       grid-template-columns: 1.4fr 1fr 1fr 1fr;
     }
   }

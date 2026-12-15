@@ -4,7 +4,7 @@ import EditorialGrid from '../../../components/EditorialGrid.astro'
 import { getSiteData } from '../../../lib/site'
 import { client } from '../../../lib/sanity'
 import { allAuthorsQuery, postsByAuthorQuery } from '../../../lib/queries'
-import { img } from '../../../lib/utils'
+import { img, soFar } from '../../../lib/utils'
 
 export async function getStaticPaths() {
   const authors = await client.fetch(allAuthorsQuery)
@@ -28,9 +28,8 @@ const { categories } = await getSiteData()
       {photo ? <img src={photo} alt={author.name} width="320" height="320" /> : <span>{author.name?.[0]}</span>}
     </div>
     <div>
-      <p class="mono kicker">Writer · {n} {n === 1 ? 'essay' : 'essays'}</p>
       <h1>{author.name}</h1>
-      {author.bio && <p class="bio">{author.bio}</p>}
+      <p class="bio">{[author.bio?.trim().replace(/([^.!?])$/, '$1.'), soFar(n)].filter(Boolean).join(' ')}</p>
       {author.linkedin && (
         <p class="mono"><a href={author.linkedin} rel="noopener" target="_blank">LinkedIn ↗</a></p>
       )}
@@ -48,7 +47,6 @@ const { categories } = await getSiteData()
   .head {
     display: grid;
     gap: var(--s4);
-    padding-top: var(--s6);
     grid-template-columns: 1fr;
     align-items: start;
   }
@@ -65,16 +63,11 @@ const { categories } = await getSiteData()
     height: 100%;
     object-fit: cover;
   }
-  .kicker {
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: var(--s2);
-  }
   h1 {
     font-size: clamp(2rem, 6vw, 3.5rem);
     font-weight: 800;
-    text-transform: uppercase;
-    line-height: 0.98;
+    line-height: 1.05;
+    text-wrap: balance;
   }
   .bio {
     max-width: 56ch;

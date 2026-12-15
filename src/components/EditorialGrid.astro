@@ -11,12 +11,12 @@ interface Props {
   heading?: string // omit to skip the header row
   headingTag?: 'h1' | 'h2'
   headingId?: string
-  kicker?: string
   intro?: string
   current?: string
   showAll?: boolean
   moreLink?: boolean
   switchable?: boolean // Grid / Index buttons
+  row?: boolean // one sideways-scrolling row that fits a single screen
 }
 const {
   posts,
@@ -24,25 +24,20 @@ const {
   heading,
   headingTag: Heading = 'h1',
   headingId,
-  kicker,
   intro,
   current,
   showAll,
   moreLink,
   switchable = false,
+  row = false,
 } = Astro.props
 const cardTag = Heading === 'h2' ? 'h3' : 'h2'
-// Two-word headings ("Latest essays") break onto two lines
-const stacked = heading?.trim().split(/\s+/).length === 2
 const canSwitch = switchable && posts.length > 0
 ---
 
 {heading && (
   <header class="head">
-    <div>
-      {kicker && <p class="mono kicker">{kicker}</p>}
-      <Heading id={headingId} class:list={['heading', { stacked }]}>{heading}</Heading>
-    </div>
+    <Heading id={headingId} class="heading">{heading}</Heading>
     {intro && <p class="intro">{intro}</p>}
   </header>
 )}
@@ -60,11 +55,18 @@ const canSwitch = switchable && posts.length > 0
 {posts.length === 0 ? (
   <slot name="empty" />
 ) : (
-  <ul class="grid" data-panel="grid">
+  <ul class:list={['grid', { row }]} data-panel="grid">
     {posts.map((p, i) => (
       <li><EditorialCard post={p} titleTag={cardTag} eager={Heading === 'h1' && i < 4} /></li>
     ))}
   </ul>
+)}
+
+{row && posts.length > 1 && (
+  <div class="arrows" data-arrows hidden>
+    <button type="button" data-step="-1" aria-label="Previous essays">←</button>
+    <button type="button" data-step="1" aria-label="More essays">→</button>
+  </div>
 )}
 
 {canSwitch && (
@@ -73,7 +75,7 @@ const canSwitch = switchable && posts.length > 0
       <PostIndex posts={posts} />
     </div>
     {/* Inline so a saved choice applies before first paint */}
-    <script is:inline>
+    <script is:inline data-astro-rerun>
       ;(() => {
         const KEY = 'caveat:essays-view'
         const group = document.querySelector('[data-switch]')
@@ -101,37 +103,44 @@ const canSwitch = switchable && posts.length > 0
   </>
 )}
 
+<script>
+  // Arrows for mouse users; shown only when the row has more than fits
+  const sync = () => {
+    const row = document.querySelector('.grid.row')
+    const arrows = document.querySelector<HTMLElement>('[data-arrows]')
+    if (row && arrows) arrows.hidden = row.scrollWidth <= row.clientWidth + 8
+  }
+  addEventListener('resize', sync)
+  document.addEventListener('astro:page-load', sync)
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest<HTMLElement>('[data-step]')
+    const row = document.querySelector('.grid.row')
+    if (btn && row) row.scrollBy({ left: Number(btn.dataset.step) * row.clientWidth, behavior: 'smooth' })
+  })
+</script>
+
 <style>
   .head {
     display: grid;
     gap: var(--s3);
     margin-bottom: var(--s6);
   }
-  .kicker {
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: var(--s2);
-  }
   .heading {
-    max-width: 12ch;
-    font-size: clamp(2.125rem, 9vw, 4rem);
-    line-height: 1;
+    font-size: clamp(2.125rem, 6vw, 4rem);
+    line-height: 1.05;
     letter-spacing: -0.02em;
     text-wrap: balance;
     overflow-wrap: break-word;
   }
-  .heading.stacked {
-    width: min-content;
-    max-width: 100%;
-  }
   .intro {
     max-width: 26rem;
+    text-wrap: pretty;
     color: var(--umber);
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
   .rail {
     display: flex;
@@ -173,7 +182,9 @@ const canSwitch = switchable && posts.length > 0
   }
   @media (min-width: 761px) {
     .head {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+      grid-template-columns: fit-content(70%) minmax(0, 1fr);
+      justify-content: space-between;
+      column-gap: var(--s6);
       align-items: last baseline;
     }
     .intro {
@@ -193,6 +204,70 @@ const canSwitch = switchable && posts.length > 0
     .rail {
       flex-direction: column;
       align-items: flex-start;
+    }
+  }
+
+  /* ---- single-screen row (homepage) ---- */
+  .grid.row {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 72px) / 4);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 6px;
+    margin: -6px;
+    scroll-padding-inline: 6px;
+  }
+  .grid.row > li {
+    scroll-snap-align: start;
+  }
+  /* cover shrinks with the window so the whole card stays on screen */
+  .grid.row :global(.frame) {
+    max-height: max(120px, calc(100svh - 590px));
+  }
+  .arrows {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--s1);
+    margin-top: var(--s2);
+  }
+  .arrows[hidden] {
+    display: none;
+  }
+  .head:has(~ .grid.row) {
+    margin-bottom: var(--s3);
+  }
+  .rail:has(+ .grid.row) {
+    margin-bottom: var(--s3);
+  }
+  @media (max-width: 1023.98px) {
+    .grid.row {
+      grid-auto-columns: calc((100% - 24px) / 2);
+    }
+  }
+  @media (max-width: 599.98px) {
+    .grid.row {
+      grid-auto-columns: 82%;
+    }
+    .grid.row :global(.frame) {
+      max-height: max(120px, calc(100svh - 640px));
+    }
+  }
+  @media (max-height: 760px) {
+    .grid.row :global(.excerpt) {
+      display: none;
+    }
+    .grid.row :global(.frame) {
+      max-height: max(100px, calc(100svh - 506px));
+    }
+    .grid.row :global(article) {
+      gap: 6px;
+    }
+  }
+  @media (max-width: 599.98px) and (max-height: 760px) {
+    .grid.row :global(.frame) {
+      max-height: max(90px, calc(100svh - 570px));
     }
   }
 </style>

@@ -4,18 +4,22 @@ import Hero from '../components/Hero.astro'
 import LineWork from '../components/LineWork.astro'
 import DocketPanel from '../components/DocketPanel.astro'
 import EditorialGrid from '../components/EditorialGrid.astro'
-import TopicTiles from '../components/TopicTiles.astro'
+import TopicShelf from '../components/TopicShelf.astro'
 import Writers from '../components/Writers.astro'
 import { client } from '../lib/sanity'
-import { allPostsQuery, editorsPickQuery } from '../lib/queries'
+import { allPostsQuery, editorsPickQuery, postBySlugQuery, shelfQuery } from '../lib/queries'
 import { getSiteData } from '../lib/site'
 import { defaults, defaultIntro, countWord } from '../lib/defaults'
 
 const { settings, categories, authors } = await getSiteData()
 const posts = await client.fetch(allPostsQuery)
+const shelf = await client.fetch(shelfQuery)
 const picked = await client.fetch(editorsPickQuery)
-const pick = picked ?? posts[0] ?? null
-const recent = posts.filter((p: any) => p._id !== pick?._id).slice(0, 8)
+const pick =
+  picked ?? (posts[0] ? await client.fetch(postBySlugQuery, { slug: posts[0].slug.current }) : null)
+// With fewer than 4 other essays the pick joins the grid, so it is never near-empty
+const others = posts.filter((p: any) => p._id !== pick?._id)
+const recent = (others.length < 4 ? posts : others).slice(0, 8)
 
 const lines = settings.heroLines?.length >= 2 ? settings.heroLines : defaults.heroLines
 const highlight = settings.heroHighlight ?? (settings.heroLines?.length ? undefined : defaults.heroHighlight)
@@ -29,13 +33,16 @@ const writersNote =
 ---
 
 <BaseLayout>
+  <div>
   <div class="screen first">
     <Hero lines={lines} highlight={highlight} intro={intro} />
   </div>
 
-  <div class="stage screen">
+  <div class="screen">
+  <div class="stage">
     <LineWork />
     <DocketPanel post={pick} note={note} counts={{ essays: posts.length, topics: categories.length, writers: authors.length }} />
+  </div>
   </div>
 
   <section class="wrap screen" aria-labelledby="latest">
@@ -48,21 +55,13 @@ const writersNote =
       intro={settings.latestIntro || defaults.latestIntro}
       showAll={false}
       moreLink
+      row
     >
-      <p class="empty" slot="empty">
-        {pick
-          ? <>That's every essay so far. <a href={`/blog/${pick.slug.current}`}>Read the editor's pick</a> while the next one is written.</>
-          : <>No essays have been published yet. The <a href="/rss.xml">RSS feed</a> will announce the first.</>}
-      </p>
+      <p class="empty" slot="empty">No essays have been published yet. The <a href="/rss.xml">RSS feed</a> will announce the first.</p>
     </EditorialGrid>
   </section>
 
-  <section class="wrap screen" id="topics" aria-labelledby="topics-h">
-    <div class="head">
-      <h2 class="section-title" id="topics-h">Topics</h2>
-    </div>
-    <TopicTiles categories={categories} />
-  </section>
+  <TopicShelf categories={shelf} />
 
   <section class="wrap screen" aria-labelledby="writers-h">
     <div class="head">
@@ -71,24 +70,11 @@ const writersNote =
     </div>
     <Writers authors={authors} note={writersNote} />
   </section>
+  </div>
 </BaseLayout>
 
 <style>
-  /* Each section fills the screen, so the next one only shows on scroll.
-     min-height lets a section with more content than that grow. */
-  .screen {
-    min-height: 100vh;
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding-block: var(--s6);
-  }
-  /* The first screen shares its height with the site header */
   .first {
-    --header-h: 87px;
-    min-height: calc(100vh - var(--header-h));
-    min-height: calc(100svh - var(--header-h));
     padding-block: 0;
   }
   .first :global(.hero) {

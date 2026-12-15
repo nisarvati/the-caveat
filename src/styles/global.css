@@ -20,6 +20,8 @@
   --s10: 80px;
   --s12: 96px;
 
+  --section: clamp(72px, 10vw, 128px);
+  --header-h: 88px;
   --max: 1200px;
   --measure: 68ch;
   --gutter: clamp(20px, 4vw, 48px);
@@ -63,6 +65,7 @@ body::before {
 
 main {
   flex: 1;
+  padding-block: var(--section);
 }
 
 img {
@@ -144,15 +147,17 @@ button {
   color: var(--umber);
 }
 
+/* Outlined topic pill: grid cards, article header, lists */
 .tag {
   display: inline-block;
-  background: var(--apricot);
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px 10px;
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 2px 8px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 0.71875rem;
+  line-height: 1.5;
   text-decoration: none;
 }
 
@@ -226,4 +231,36 @@ button {
     animation-delay: 0s !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Anchors land below the sticky header */
+[id] {
+  scroll-margin-top: 90px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* MANDATE (see CLAUDE.md): one section per screen; the next shows only on scroll. */
+main {
+  /* the footer never shows on a page's first screen */
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100svh - var(--header-h));
+}
+main:has(.screen) {
+  padding-block: 0;
+}
+.screen {
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100svh - var(--header-h));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: var(--s3);
+  scroll-margin-top: var(--header-h);
 }
